@@ -2,46 +2,49 @@
 
 @section('titulo', $titulo . ' | KixaStore')
 
-@section('fondo', 'bg-[#090a0b] text-white')
-
 @section('contenido')
 
-    {{-- Banner de la categoría --}}
-    <section class="relative mb-10 block h-[420px] w-full overflow-hidden bg-[#080909]">
-        <div class="absolute inset-0 size-full">
-            @foreach ($bannerActual['imagenes'] as $idx => $imgBanner)
-                <img src="{{ asset($imgBanner) }}" alt="Colección Kixa {{ $categoria ?? 'General' }}" @class([
-                    'absolute inset-0 size-full object-cover transition-[opacity,scale] duration-800',
-                    'scale-100 opacity-100' => $idx === 0,
-                    'scale-105 opacity-0' => $idx !== 0,
-                ])>
-            @endforeach
-        </div>
+    {{-- Banner por categoría; con 2+ slides rota en fade --}}
+    <section id="banner-catalogo" class="relative h-[520px] w-full overflow-hidden bg-noche max-md:h-[430px]" aria-label="Colección {{ $titulo }}">
+        @foreach ($bannerActual['slides'] as $idx => $slide)
+            <div data-banner-slide @class([
+                'absolute inset-0 transition-opacity duration-1000 ease-in-out motion-reduce:transition-none',
+                'opacity-100' => $idx === 0,
+                'opacity-0' => $idx !== 0,
+            ]) @if ($idx !== 0) aria-hidden="true" inert @endif>
+                <img src="{{ asset($slide['imagen']) }}" alt="Colección {{ $titulo }} de KixaStore" @if ($idx === 0) fetchpriority="high" @else loading="lazy" @endif decoding="async"
+                     class="absolute inset-0 size-full object-cover {{ $slide['posicion'] }}">
+                <div class="absolute inset-0 {{ $bannerActual['overlay'] }} max-md:bg-linear-to-t max-md:from-black/75"></div>
 
-        <div class="absolute inset-0 z-1 bg-[linear-gradient(90deg,rgba(0,0,0,0.92)_0%,rgba(0,0,0,0.72)_35%,rgba(0,0,0,0.20)_75%,rgba(0,0,0,0.55)_100%)]"></div>
-
-        <div class="absolute top-1/2 left-[12%] z-3 max-w-[560px] -translate-y-1/2 max-[700px]:right-[8%] max-[700px]:left-[8%]">
-            <span class="mb-3 block text-[0.74rem] font-semibold tracking-[0.28em] text-[#c7c7cc]">{{ $bannerActual['subtitulo'] }}</span>
-            <h1 class="m-0 text-[length:clamp(2.1rem,5vw,4.2rem)] leading-none font-bold tracking-[-0.03em] text-white [overflow-wrap:anywhere] max-[700px]:text-[length:clamp(1.9rem,9vw,2.6rem)]">
-                {{ $bannerActual['titulo_principal'] }}
-                <em class="text-white not-italic">{{ $bannerActual['enfasis'] }}</em>
-                <strong class="block font-semibold text-[#c7c7cc]">{{ $bannerActual['slogan'] }}</strong>
-            </h1>
-            <p class="my-6 max-w-[440px] text-[0.9rem] leading-[1.7] text-[#d4d4d4]">{{ $bannerActual['descripcion'] }}</p>
-            <a href="#zona-catalogo" class="group inline-flex items-center gap-[13px] rounded-full bg-white px-[26px] py-[13px] text-[0.9rem] font-semibold text-tinta transition-all duration-300 hover:-translate-y-0.5 hover:bg-[#e5e5e5] hover:shadow-[0_10px_30px_rgba(0,0,0,0.25)]">
-                Ver colección
-                <i class="fa-solid fa-arrow-right transition-[translate] duration-300 group-hover:translate-x-[5px]"></i>
-            </a>
-        </div>
+                <div class="relative mx-auto flex h-full w-full max-w-[1600px] flex-col justify-center px-[8%] pt-[calc(var(--spacing-navbar)_+_56px)] text-white max-escritorio:pt-[100px] max-md:justify-end max-md:px-5 max-md:pb-10">
+                    <div class="max-w-[660px] [text-shadow:0_2px_18px_rgba(0,0,0,0.35)]">
+                        {{-- Logo de marca en blanco o etiqueta --}}
+                        @if (! empty($slide['logo']))
+                            <img src="{{ asset($slide['logo']) }}" alt="" class="h-10 w-auto brightness-0 invert max-md:h-8">
+                        @else
+                            <span class="block text-[12px] font-semibold tracking-[0.28em] text-white/75">{{ $bannerActual['subtitulo'] }}</span>
+                        @endif
+                        <h2 class="mt-3 text-[58px] leading-[0.95] font-black tracking-tight text-balance uppercase max-escritorio:text-[44px] max-md:text-[32px]">{{ $slide['titulo'] }}</h2>
+                        <p class="mt-4 text-[15px] font-semibold tracking-[0.14em] text-white/85 uppercase max-md:mt-3 max-md:text-[12px]">{{ $slide['frase'] }}</p>
+                        <a href="#zona-catalogo" class="mt-7 inline-flex items-center gap-2.5 rounded-sm bg-white px-7 py-3.5 text-[13px] font-bold tracking-[0.16em] text-black uppercase transition-colors duration-200 [text-shadow:none] hover:bg-zinc-200 max-md:mt-5">
+                            Ver colección
+                            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6"/></svg>
+                        </a>
+                    </div>
+                </div>
+            </div>
+        @endforeach
     </section>
 
-    {{-- Zona del catálogo (se recarga por fetch) --}}
-    <section class="scroll-mt-navbar bg-white px-[5%] pt-8 pb-[72px] text-tinta [&_.kx-grid]:transition-opacity [&_.kx-grid]:duration-200 aria-busy:[&_.kx-grid]:opacity-45" id="zona-catalogo" aria-live="polite">
+    {{-- Barra de orden y filtros; fetch la reemplaza --}}
+    <section class="scroll-mt-navbar bg-zinc-100 px-[5%] pt-8 pb-[72px] text-tinta [&_.kx-grid]:transition-opacity [&_.kx-grid]:duration-200 aria-busy:[&_.kx-grid]:opacity-45" id="zona-catalogo" aria-live="polite">
         @fragment('zona-catalogo')
-        <div class="sticky top-navbar z-20 -mx-[5%] mb-2 flex flex-wrap items-center justify-between gap-4 bg-white/94 px-[5%] py-4 backdrop-blur-[12px] max-escritorio:static" data-titulo-pagina="{{ $titulo }} | KixaStore">
+        {{-- data-titulo-pagina actualiza la pestaña --}}
+        <div class="sticky top-navbar z-20 -mx-[5%] mb-2 flex flex-wrap items-center justify-between gap-4 bg-zinc-100/94 px-[5%] py-4 backdrop-blur-[12px] max-escritorio:static" data-titulo-pagina="{{ $titulo }} | KixaStore">
             <h1 class="text-[24px] font-semibold tracking-[-0.02em] max-escritorio:text-[20px]">{{ $titulo }} <span class="font-normal text-suave">({{ $productos->total() }})</span></h1>
 
             <div class="flex items-center gap-7 max-escritorio:w-full max-escritorio:justify-between max-escritorio:gap-3">
+                {{-- Visible solo con marca, disciplina, talla o búsqueda activa --}}
                 @if ($hayFiltros)
                     <a href="{{ $urlLimpiar }}" class="inline-flex items-center gap-1.5 rounded-full border border-[#e4e4e7] bg-white px-3.5 py-[7px] text-[14px] font-medium whitespace-nowrap text-tinta transition-[border-color,background-color] duration-200 hover:border-tinta hover:bg-perla"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>Limpiar filtros</a>
                 @endif
@@ -50,7 +53,7 @@
                     <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg>
                 </button>
 
-                {{-- Ordenar por --}}
+                {{-- Orden por GET o fetch --}}
                 <form method="GET" action="{{ route('catalogo', ['categoria' => $categoria]) }}#zona-catalogo" class="flex items-center gap-1.5 text-[15px] font-medium" data-form-orden>
                     @foreach ($parametrosOrden as $clave => $valor)
                         @if (is_scalar($valor))
@@ -68,11 +71,12 @@
             </div>
         </div>
 
-        {{-- Filtros laterales y grilla --}}
+        {{-- Estados de filtros en app.css --}}
         <div class="kx-catalogo-cuerpo" id="kx-catalogo-cuerpo">
             <div class="kx-filtros-fondo" id="kx-filtros-fondo" hidden></div>
 
             <aside class="kx-filtros" id="kx-filtros" aria-label="Filtros">
+                {{-- Cabecera solo visible en el drawer móvil --}}
                 <div class="hidden items-center justify-between pb-2 text-[18px] font-semibold max-[900px]:flex">
                     <span>Filtros</span>
                     <button type="button" class="inline-flex size-[38px] cursor-pointer items-center justify-center rounded-full border-none bg-perla text-tinta" id="kx-filtros-cerrar" aria-label="Cerrar filtros">
@@ -80,6 +84,7 @@
                     </button>
                 </div>
 
+                {{-- Solo en Deporte, Todos o búsquedas --}}
                 @if ($mostrarCategoria)
                     <x-filtro-catalogo titulo="Categoría / Género" :filtros="$filtrosCategoria" abierto />
                 @endif
@@ -108,7 +113,7 @@
                     @endforelse
                 </div>
 
-                {{-- Paginación --}}
+                {{-- Paginación con vista propia del cliente --}}
                 {{ $productos->onEachSide(1)->links('cliente.partials.paginacion') }}
             </div>
         </div>
@@ -118,4 +123,5 @@
 
 @push('scripts')
     <script src="{{ asset('js/catalogo-filtros.js') }}"></script>
+    <script src="{{ asset('js/catalogo-banner.js') }}"></script>
 @endpush

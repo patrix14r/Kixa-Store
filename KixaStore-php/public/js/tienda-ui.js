@@ -1,3 +1,12 @@
+// ==========================================================================
+// TIENDA KIXA - UI GLOBAL DEL MODO CLIENTE (TIENDA-UI.JS)
+// Funciones de interfaz del layout cliente
+// Incluye:
+//   1. Contadores del header (#cart-count y #fav-count) -> actualizarBadgesHeader()
+//   2. Vidrio del header del catálogo al hacer scroll
+//   3. Botones de corazón en tarjetas (.btn-fav-card) -> kxPintarFavoritos()
+//   4. Campos data-solo-digitos: solo números
+// ==========================================================================
 
 // Actualiza contadores de favoritos y carrito
 function actualizarBadgesHeader() {
@@ -29,17 +38,21 @@ function actualizarBadgesHeader() {
   }
 }
 
-// Header de vidrio al hacer scroll
+// Oscurece el header al pasar el banner
 (() => {
   const navbar = document.getElementById('navbar-principal');
   if (!navbar || !navbar.classList.contains('navbar--glass')) return;
-  const alScroll = () => navbar.classList.toggle('navbar--scroll', window.scrollY > 40);
+  const portada = document.getElementById('banner-catalogo');
+  const alScroll = () => {
+    const salio = portada ? portada.getBoundingClientRect().bottom <= navbar.getBoundingClientRect().bottom : window.scrollY >= 40;
+    navbar.classList.toggle('navbar--scroll', salio);
+  };
   alScroll();
   window.addEventListener('scroll', alScroll, { passive: true });
 })();
 
-const corazonLleno = '<i class="fa-solid fa-heart text-[#ed001b]"></i>';
 // Pinta los corazones de favoritos
+const corazonLleno = '<i class="fa-solid fa-heart text-[#ed001b]"></i>';
 function kxPintarFavoritos(raiz = document) {
   const favs = JSON.parse(localStorage.getItem('favoritos')) || [];
   raiz.querySelectorAll('.btn-fav-card').forEach((btn) => {
@@ -54,7 +67,7 @@ document.addEventListener('DOMContentLoaded', () => {
   kxPintarFavoritos();
 });
 
-// Agrega o quita favoritos desde tarjetas
+// Delegación de clics para agregar o quitar favoritos desde cualquier tarjeta de producto
 document.addEventListener('click', (e) => {
   const btn = e.target.closest('.btn-fav-card');
   if (!btn) return;
@@ -88,10 +101,10 @@ document.addEventListener('click', (e) => {
   actualizarBadgesHeader();
 });
 
-// Sincroniza contadores entre pestañas
+// Mantiene sincronizados los contadores si el cliente abre varias pestañas
 window.addEventListener('storage', actualizarBadgesHeader);
 
-// Campos que solo aceptan dígitos
+// Deja solo dígitos en DNI y teléfono
 document.addEventListener('input', (e) => {
   if (e.target.matches?.('[data-solo-digitos]')) e.target.value = e.target.value.replace(/\D/g, '');
 });

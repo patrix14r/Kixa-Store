@@ -2,7 +2,7 @@
 
 @source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
 @source '../../storage/framework/views/*.php';
-/* Los scripts del Modo Cliente arman HTML con clases de Tailwind (carrito, favoritos, toasts) */
+/* Clases que arman los scripts del cliente */
 @source '../../public/js/*.js';
 
 @theme {
@@ -36,7 +36,7 @@
     }
 }
 
-/* Íconos SVG reutilizables del cliente: bg-(image:--kx-icono-flecha) en selects y bg-(image:--kx-icono-check) en filtros */
+/* Íconos SVG para selects y filtros */
 :root {
     --kx-icono-flecha: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%23111' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
     --kx-icono-check: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23fff' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m5 12 5 5 9-10'/%3E%3C/svg%3E");
@@ -139,9 +139,9 @@
    El resto del cliente usa utilidades de Tailwind directamente en las vistas Blade.
    ========================================================================== */
 @layer components {
-    /* ---- Carrusel 3D del home: public/js/movimiento.js asigna active / prev-slide / next-slide / far-left / far-right ---- */
+    /* ---- Carrusel 3D del home (movimiento.js) ---- */
     .kx-carrusel .slide {
-        @apply pointer-events-none absolute top-1/2 left-1/2 z-1 h-[285px] w-[47%] opacity-0;
+        @apply pointer-events-none absolute top-1/2 left-1/2 z-1 h-[305px] w-[47%] opacity-0;
         transform: translate(-50%, -50%) scale(0.65);
         transition: transform 0.7s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.7s ease, filter 0.7s ease;
     }
@@ -190,7 +190,7 @@
         .kx-carrusel .slide.next-slide { transform: translate(calc(-50% + 100px), -50%) scale(0.65); }
     }
 
-    /* ---- Catálogo: public/js/catalogo-filtros.js agrega .filtros-ocultos (escritorio) o .drawer-abierto (móvil) ---- */
+    /* ---- Estados del catálogo (catalogo-filtros.js) ---- */
     .kx-catalogo-cuerpo {
         @apply grid grid-cols-[240px_1fr] items-start gap-8;
         transition: grid-template-columns 0.3s ease;

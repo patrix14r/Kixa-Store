@@ -1,7 +1,7 @@
 // Alertas flotantes (toasts)
 
 (() => {
-    const CLASE_CAJA = "pointer-events-none fixed top-[calc(var(--spacing-navbar)_+_16px)] right-5 z-3000 flex w-[min(380px,calc(100vw_-_32px))] flex-col gap-2.5 max-escritorio:top-[120px] max-escritorio:right-4";
+    const CLASE_CAJA = "pointer-events-none fixed top-[calc(var(--spacing-navbar)_+_50px)] right-5 z-3000 flex w-[min(380px,calc(100vw_-_32px))] flex-col gap-2.5 max-escritorio:top-[120px] max-escritorio:right-4";
     const CLASE_TOAST = "pointer-events-auto grid grid-cols-[20px_1fr_auto] items-start gap-3 rounded-[14px] border bg-white/88 py-3.5 pr-3.5 pl-4 text-[14px] leading-[1.45] text-tinta opacity-0 shadow-[0_18px_40px_-16px_rgba(0,0,0,0.35)] backdrop-blur-[12px] translate-x-4 transition-[opacity,translate] duration-250 data-visible:translate-x-0 data-visible:opacity-100";
     const MAXIMO_VISIBLES = 3;
     const DURACION = 3500;

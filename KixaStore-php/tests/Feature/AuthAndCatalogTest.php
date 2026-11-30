@@ -513,4 +513,29 @@ class AuthAndCatalogTest extends TestCase
         $this->assertAuthenticated();
         $this->assertTrue(collect($respuesta->headers->getCookies())->contains(fn ($c) => str_starts_with($c->getName(), 'remember_web_')));
     }
+
+    // Mini-header estático según sesión
+    public function test_mini_header_muestra_accesos_segun_sesion(): void
+    {
+        $this->get('/')->assertOk()
+            ->assertSeeInOrder(['Acerca de</a>', 'Ubícanos</a>', 'Iniciar sesión</a>'], false)
+            ->assertSee('kx-carrusel', false)
+            ->assertSee(route('nosotros').'#ubicanos', false)
+            ->assertSee('Acerca de')
+            ->assertSee('Iniciar sesión')
+            ->assertDontSee('Mi cuenta</a>', false)
+            ->assertDontSee('barra-anuncios', false);
+
+        $cliente = User::where('email', 'cliente@kixa.com')->firstOrFail();
+        $this->actingAs($cliente)->get('/')->assertOk()
+            ->assertSee('Mi cuenta</a>', false)
+            ->assertSee(route('perfil'), false);
+    }
+
+    // Vidrio solo en catálogo, Home sólido
+    public function test_navbar_vidrio_solo_en_catalogo(): void
+    {
+        $this->get('/')->assertOk()->assertDontSee('navbar--glass', false);
+        $this->get('/catalogo/hombre')->assertOk()->assertSee('navbar--glass', false);
+    }
 }

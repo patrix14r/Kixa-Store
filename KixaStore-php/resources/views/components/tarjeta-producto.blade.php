@@ -1,14 +1,16 @@
-{{-- Tarjeta de producto reutilizable --}}
+{{-- Tarjeta de producto con marco y sombra --}}
+{{-- Se usa en home, catálogo y ficha --}}
+{{-- group-hover hace zoom en la foto --}}
 @props(['producto'])
 
-<article class="group relative text-tinta transition-[translate] duration-300 hover:-translate-y-1" data-marca="{{ strtolower($producto->marca) }}">
+<article class="group relative rounded-xl border border-zinc-200/80 bg-white p-3 text-tinta shadow-sm transition-all duration-300 hover:-translate-y-1 hover:shadow-md max-sm:p-2" data-marca="{{ strtolower($producto->marca) }}">
     <a href="{{ route('producto.detalle', $producto->sku) }}" class="block" aria-label="Ver {{ $producto->nombre }}">
         <div class="aspect-square overflow-hidden rounded-xl bg-perla p-5">
             <img src="{{ str_starts_with($producto->imagen, 'http') ? $producto->imagen : asset($producto->imagen) }}" alt="{{ $producto->nombre }}" loading="lazy" decoding="async"
                  class="block size-full object-contain mix-blend-multiply transition-[scale] duration-500 group-hover:scale-104">
         </div>
 
-        <div class="px-0.5 pt-3.5 text-left">
+        <div class="px-1 pt-3.5 pb-1 text-left">
             @if ($producto->en_oferta)
                 <span class="mb-1 block text-[13px] font-medium text-exito">Oferta</span>
             @elseif ($producto->destacado)
@@ -27,10 +29,10 @@
         </div>
     </a>
 
-    {{-- Botón de favoritos --}}
+    {{-- Favoritos: clase y data-* para el script --}}
     <button
         type="button"
-        class="btn-fav-card absolute top-3 right-3 z-5 flex size-9 cursor-pointer items-center justify-center rounded-full border-none bg-white text-[15px] text-tinta shadow-[0_1px_4px_rgba(0,0,0,0.08)] transition-[scale] duration-200 hover:scale-108 max-[480px]:top-2 max-[480px]:right-2 max-[480px]:size-7 max-[480px]:text-[13px]"
+        class="btn-fav-card absolute top-5 right-5 z-5 flex size-9 cursor-pointer items-center justify-center rounded-full border-none bg-white text-[15px] text-tinta shadow-[0_1px_4px_rgba(0,0,0,0.08)] transition-[scale] duration-200 hover:scale-108 max-[480px]:top-3.5 max-[480px]:right-3.5 max-[480px]:size-7 max-[480px]:text-[13px]"
         title="Guardar en favoritos"
         aria-label="Guardar {{ $producto->nombre }} en favoritos"
         data-id="{{ $producto->sku }}"

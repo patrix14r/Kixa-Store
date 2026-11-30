@@ -137,7 +137,7 @@ class BoletaYNavegacionTest extends TestCase
 
         $cliente = User::factory()->create(['name' => 'Lucía Fernanda Quispe Mamani']);
         $this->actingAs($cliente)->get(route('home'))
-            ->assertSee('<i class="fa-solid fa-user"></i> Lucía Quispe</a>', false);
+            ->assertSee('<i class="fa-regular fa-user"></i> Lucía Quispe</span>', false);
     }
 
     public function test_menu_lateral_del_admin_dice_principal(): void

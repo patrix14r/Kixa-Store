@@ -8,59 +8,41 @@ use App\Models\Producto;
 use App\Models\ProductoTalla;
 use Illuminate\Http\Request;
 
-// Catálogo con filtros y ficha de producto
+// Catálogo con filtros y ficha por SKU
 class CatalogoController extends Controller
 {
+    // Banner por categoría: slides con imagen y frase
+    // Con 2+ slides rota en fade (logo opcional)
     private const BANNERS = [
         'mujer' => [
-            'clase' => 'mujer-hero',
             'subtitulo' => 'KIXA WOMEN',
-            'titulo_principal' => 'MUJER',
-            'enfasis' => 'ESTILO',
-            'slogan' => 'SIN LÍMITES.',
-            'descripcion' => 'Las mejores marcas, los modelos más top y la comodidad que necesitas en cada paso.',
-            'imagenes' => [
-                'images/banners/mujer/dsa3.webp',
-                'images/banners/mujer/dsa4.avif',
-                'images/banners/mujer/dsa33.avif',
+            'overlay' => 'bg-linear-to-r from-black/70 via-black/30 to-transparent',
+            'slides' => [
+                ['imagen' => 'images/banners/mujer/banermujer.webp', 'titulo' => 'ESTILO Y ACTITUD EN CADA PASO.', 'frase' => 'SILUETAS LIGERAS QUE COMBINAN CON TODO.', 'posicion' => 'object-[70%_center]'],
             ],
         ],
         'ninos' => [
-            'clase' => 'ninos-hero',
             'subtitulo' => 'KIXA KIDS',
-            'titulo_principal' => 'NIÑOS',
-            'enfasis' => 'ENERGÍA',
-            'slogan' => 'Y DIVERSIÓN.',
-            'descripcion' => 'Calzado escolar y urbano ultrarresistente con amortiguación y máxima seguridad para los más chicos.',
-            'imagenes' => [
-                'images/banners/ninos/123.jpg',
-                'images/banners/ninos/qwe.jpg',
+            'overlay' => 'bg-linear-to-r from-black/70 via-black/30 to-transparent',
+            'slides' => [
+                ['imagen' => 'images/banners/ninos/banernino.webp', 'titulo' => 'NIÑOS, ENERGÍA Y DIVERSIÓN.', 'frase' => 'CALZADO RESISTENTE Y CÓMODO PARA CADA AVENTURA.', 'posicion' => 'object-[center_85%] max-md:object-[75%_85%]'],
+                ['imagen' => 'images/banners/ninos/baner-nino2.webp', 'titulo' => 'LISTOS PARA JUGAR SIN LÍMITES.', 'frase' => 'AMORTIGUACIÓN Y ESTILO PARA TODO EL DÍA.', 'posicion' => 'object-[center_85%] max-md:object-[75%_85%]'],
             ],
         ],
         'deporte' => [
-            'clase' => 'deporte-hero',
             'subtitulo' => 'KIXA SPORT',
-            'titulo_principal' => 'DEPORTE',
-            'enfasis' => 'MÁXIMO',
-            'slogan' => 'RENDIMIENTO.',
-            'descripcion' => 'Chimpunes, running y calzado de alto rendimiento para fútbol, futsal, gimnasio y running.',
-            'imagenes' => [
-                'images/banners/deporte/dsa1.jpg',
-                'images/banners/deporte/dsa2.jpg',
-                'images/banners/deporte/das3.jpg',
+            'overlay' => 'bg-linear-to-r from-black/70 via-black/30 to-transparent',
+            'slides' => [
+                ['imagen' => 'images/banners/deporte/baner-deporte.webp', 'titulo' => 'RINDE AL MÁXIMO EN CADA JUGADA.', 'frase' => 'TRACCIÓN Y VELOCIDAD PARA TU ENTRENAMIENTO.', 'posicion' => 'object-[center_85%] max-md:object-[95%_85%]'],
+                ['imagen' => 'images/ui/backgrounds/Baner nitro.jpg', 'titulo' => 'CORRE MÁS RÁPIDO QUE NUNCA.', 'frase' => 'PUMA NITRO · VELOCIDAD EXPLOSIVA', 'posicion' => 'object-[70%_center] max-md:object-[78%_center]', 'logo' => 'images/brands/puma-logo.png'],
             ],
         ],
         'hombre' => [
-            'clase' => 'hombre-hero',
             'subtitulo' => 'KIXA MEN',
-            'titulo_principal' => 'HOMBRE',
-            'enfasis' => 'ACTITUD',
-            'slogan' => 'Y EXCLUSIVIDAD.',
-            'descripcion' => 'Ediciones limitadas, zapatillas urbanas y de básquetbol con la mayor presencia del mercado.',
-            'imagenes' => [
-                'images/banners/hombre/hombre6.jpg',
-                'images/banners/hombre/hombre5.jpg',
-                'images/banners/hombre/87.png',
+            'overlay' => 'bg-linear-to-r from-black/75 via-black/35 to-transparent',
+            'slides' => [
+                // Agrega otra imagen aquí para que rote
+                ['imagen' => 'images/banners/hombre/hombrebaner.webp', 'titulo' => 'ACTITUD Y EXCLUSIVIDAD.', 'frase' => 'ZAPATILLAS URBANAS Y CLÁSICOS QUE DESTACAN.', 'posicion' => 'object-center'],
             ],
         ],
     ];
@@ -83,7 +65,8 @@ class CatalogoController extends Controller
 
     private const POR_PAGINA = 12;
 
-    // Lista los productos activos con filtros
+    // Filtra el catálogo; con fetch devuelve la grilla
+    // Si la petición llega por fetch (X-Requested-With: XMLHttpRequest) solo devuelve el fragmento de la grilla, sin layout ni banner.
     public function index(Request $request, $categoria = 'todos')
     {
         $subcategoria = $request->query('sub');
@@ -92,7 +75,7 @@ class CatalogoController extends Controller
         $orden        = array_key_exists($request->query('orden'), self::ORDENES) ? $request->query('orden') : 'destacados';
         $buscar       = $this->limpiarBusqueda((string) $request->query('buscar'));
 
-        // 404 si la categoría no existe
+        // 404 si la categoría no existe o está inactiva
         $catObj = ($categoria && $categoria !== 'todos')
             ? Categoria::activas()->where('slug', $categoria)->firstOrFail()
             : null;
@@ -101,7 +84,7 @@ class CatalogoController extends Controller
 
         if ($buscar !== '') {
             foreach (preg_split('/\s+/', $buscar) as $palabra) {
-                // Escapa % y _ del buscador
+                // addcslashes escapa % y _ para que el usuario no use comodines de LIKE.
                 $palabra = addcslashes($palabra, '%_\\');
                 $base->where(function ($q) use ($palabra) {
                     $q->where('nombre', 'like', "%{$palabra}%")
@@ -141,7 +124,7 @@ class CatalogoController extends Controller
             default       => $query->orderByDesc('destacado')->orderBy('nombre'),
         };
 
-        // 12 por página conservando filtros
+        // Pagina de 12 conservando filtros y ancla
         $productos = $query->paginate(self::POR_PAGINA)->withQueryString()->fragment(ltrim(self::ANCLA, '#'));
 
         $bannerActual = self::BANNERS[strtolower($categoria ?? 'todos')] ?? self::BANNERS['hombre'];
@@ -167,6 +150,7 @@ class CatalogoController extends Controller
         $filtrosTalla = $this->filtros($request, $categoria, 'talla', $tallasDisponibles);
 
         $ordenes          = self::ORDENES;
+        // Al cambiar el orden o un filtro se vuelve a la página 1 (sin ?page).
         $parametrosOrden  = $request->except(['orden', 'page']);
 
         $hayFiltros       = (bool) ($marca || $subcategoria || $talla || $buscar !== '');
@@ -178,12 +162,13 @@ class CatalogoController extends Controller
             'ordenes', 'parametrosOrden', 'hayFiltros', 'urlLimpiar', 'mostrarCategoria'
         ));
 
-        // Con AJAX devuelve solo la grilla
+        // Con fetch devuelve solo la grilla filtrada
+        // Vary evita mezclar ambas respuestas en caché
         return response($request->ajax() ? $vista->fragment('zona-catalogo') : $vista)
             ->header('Vary', 'X-Requested-With');
     }
 
-    // Tallas con stock en JSON
+    // Devuelve JSON con las tallas que tienen stock (lo consume favoritos.js).
     public function tallas(string $sku)
     {
         $producto = Producto::activos()->with(['tallas' => fn ($q) => $q->where('stock', '>', 0)->orderBy('talla'), 'categoria'])
@@ -198,10 +183,11 @@ class CatalogoController extends Controller
         ]);
     }
 
-    // Muestra la ficha del producto
+    // Ficha del producto buscada por SKU
     public function show($sku = null)
     {
-        // Solo activos, con tallas ordenadas
+        // Solo activos y por SKU, nunca por id
+        // Tallas ordenadas para mostrar medias tallas
         $consulta = Producto::activos()->with(['categoria', 'proveedor', 'tallas' => fn ($q) => $q->orderBy('talla')]);
 
         $producto = $sku
@@ -226,7 +212,7 @@ class CatalogoController extends Controller
 
         $recomendados->load('categoria');
 
-        // Datos del modal guía de tallas
+        // Equivalencias para la guía de tallas
         $guiaTallas = [
             ['us' => 6,  'eu' => 39, 'cm' => 24],
             ['us' => 7,  'eu' => 40, 'cm' => 25],
@@ -237,13 +223,13 @@ class CatalogoController extends Controller
             ['us' => 12, 'eu' => 45, 'cm' => 30],
         ];
 
+        // Aviso de escasez y regla de envío
         $ultimasUnidades = ProductoTalla::ULTIMAS_UNIDADES;
         $reglaEnvio = Pedido::textoReglaEnvio();
 
         return view('cliente.producto', compact('producto', 'recomendados', 'guiaTallas', 'ultimasUnidades', 'reglaEnvio'));
     }
 
-    // Arma los enlaces de cada filtro
     private function filtros(Request $request, ?string $categoria, string $parametro, array $valores, ?callable $etiqueta = null): array
     {
         return array_map(function ($valor) use ($request, $categoria, $parametro, $etiqueta) {
@@ -264,7 +250,7 @@ class CatalogoController extends Controller
         }, $valores);
     }
 
-    // Limita el buscador a 80 caracteres
+    // Recorta la búsqueda a 80 caracteres y 6 palabras
     private function limpiarBusqueda(string $texto): string
     {
         $texto    = mb_substr(trim(preg_replace('/\s+/u', ' ', $texto)), 0, 80);
@@ -273,7 +259,6 @@ class CatalogoController extends Controller
         return implode(' ', $palabras);
     }
 
-    // Talla sin ceros sobrantes
     private function formatoTalla($talla): string
     {
         return rtrim(rtrim(number_format((float) $talla, 1, '.', ''), '0'), '.');
