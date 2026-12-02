@@ -135,6 +135,7 @@ class ProductoController extends Controller
             'categorias'  => Categoria::orderBy('nombre')->get(),
             'proveedores' => Proveedor::where('activo', true)->orderBy('razon_social')->get(),
             'marcas'      => Marca::where('activo', true)->orWhere('id', $producto->marca_id)->orderBy('nombre')->get(),
+            'subcategorias' => Producto::SUBCATEGORIAS,
         ];
     }
 
@@ -146,7 +147,8 @@ class ProductoController extends Controller
             'proveedor_id'      => ['nullable', 'exists:proveedores,id'],
             'marca_id'          => ['required', Rule::exists('marcas', 'id')->where(fn ($q) => $q->where('activo', true)->orWhere('id', $producto?->marca_id))],
             'nombre'            => ['required', 'string', 'max:120'],
-            'subcategoria'      => ['nullable', 'string', 'max:50'],
+            // Solo disciplinas de la lista
+            'subcategoria'      => ['nullable', Rule::in(array_keys(Producto::SUBCATEGORIAS))],
             'sku'               => ['nullable', 'string', 'max:30', 'alpha_dash', Rule::unique('productos', 'sku')->ignore($producto)],
             // Precio dentro del rango de decimal(10,2)
             'precio'            => ['required', 'numeric', 'min:0.01', 'max:99999.99'],
@@ -170,6 +172,7 @@ class ProductoController extends Controller
             'categoria_id' => 'categoría',
             'proveedor_id' => 'proveedor',
             'marca_id' => 'marca',
+            'subcategoria' => 'disciplina',
             'imagen_archivo' => 'imagen',
             'galeria_archivos.*' => 'imagen secundaria',
         ]);

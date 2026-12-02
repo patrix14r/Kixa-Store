@@ -82,15 +82,15 @@ class Producto extends Model
         });
     }
 
+    // Disciplinas permitidas: clave => [nombre, tipo]
     public const SUBCATEGORIAS = [
-        'urbano'    => ['Urbanas', 'Zapatillas urbanas'],
-        'running'   => ['Running', 'Zapatillas de running'],
-        'futbol'    => ['Chimpunes', 'Chimpunes de fútbol'],
-        'basquet'   => ['Básquet', 'Zapatillas de básquet'],
-        'escolar'   => ['Escolar', 'Zapatillas escolares'],
-        'deportivo' => ['Deportivas', 'Zapatillas deportivas'],
-        'gym'       => ['Gym', 'Zapatillas de entrenamiento'],
-        'training'  => ['Training', 'Zapatillas de entrenamiento'],
+        'futbol'   => ['Fútbol', 'Chimpunes de fútbol'],
+        'tenis'    => ['Tenis', 'Zapatillas de tenis'],
+        'running'  => ['Running', 'Zapatillas de running'],
+        'urbano'   => ['Urbano', 'Zapatillas urbanas'],
+        'basquet'  => ['Básquet', 'Zapatillas de básquet'],
+        'training' => ['Training', 'Zapatillas de entrenamiento'],
+        'escolar'  => ['Escolar', 'Zapatillas escolares'],
     ];
 
     // Nombre legible de la subcategoría

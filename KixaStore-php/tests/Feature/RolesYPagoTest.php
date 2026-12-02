@@ -50,13 +50,13 @@ class RolesYPagoTest extends TestCase
     {
         User::factory()->count(2)->create(); // la factory asigna el rol cliente
 
-        // 3 clientes del seeder (cliente, junior, victor) + 2 de la factory; los 2 admins no cuentan como clientes.
-        $this->assertSame(5, User::role('cliente')->count());
+        // 4 clientes del seeder (cliente, junior, victor, maria) + 2 de la factory; los 2 admins no cuentan como clientes.
+        $this->assertSame(6, User::role('cliente')->count());
         $this->assertSame(2, User::role('admin')->count());
 
         $this->actingAs($this->admin)->get(route('admin.home'))
             ->assertOk()
-            ->assertViewHas('totalClientes', 5)
+            ->assertViewHas('totalClientes', 6)
             ->assertSee('admin'); // nombre del rol en el sidebar (getRoleNames)
     }
 
@@ -67,7 +67,7 @@ class RolesYPagoTest extends TestCase
             User::role('admin')->pluck('email')->all()
         );
         $this->assertEqualsCanonicalizing(
-            ['cliente@kixa.com', 'junior@kixa.com', 'victor@kixa.com'],
+            ['cliente@kixa.com', 'junior@kixa.com', 'victor@kixa.com', 'maria@kixa.com'],
             User::role('cliente')->pluck('email')->all()
         );
 
@@ -78,7 +78,7 @@ class RolesYPagoTest extends TestCase
 
         // El seeder es idempotente: volver a correrlo no duplica usuarios.
         $this->seed(\Database\Seeders\UserSeeder::class);
-        $this->assertSame(5, User::count());
+        $this->assertSame(6, User::count());
     }
 
     public function test_registro_con_fortify_asigna_rol_cliente(): void

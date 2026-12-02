@@ -7,7 +7,7 @@
 <p class="mt-1 text-sm kx-muted">Agrega todas las tallas que llegan en el mismo pedido al proveedor; al confirmar la recepción se suma el stock de todas.</p>
 
 {{-- Formulario del lote de abastecimiento --}}
-<form action="{{ route('admin.abastecimiento.store') }}" method="POST" class="kx-card mt-6 p-6" data-form-lote data-catalogo='@json($catalogo)'>
+<form action="{{ route('admin.abastecimiento.store') }}" method="POST" class="kx-card mt-6 p-6" data-form-lote data-catalogo='@json($catalogo)' @if ($errors->any()) data-lote-modificado @endif>
     @csrf
     <div class="grid grid-cols-1 gap-5 md:grid-cols-2">
         <div>
@@ -42,6 +42,12 @@
         </div>
     </div>
     @error('items') <p class="kx-error mt-2">{{ $message }}</p> @enderror
+
+    {{-- Acceso rápido a producto nuevo --}}
+    <p class="mt-3 text-xs kx-muted">
+        <i class="fa-solid fa-circle-info mr-1"></i>¿El modelo aún no existe en catálogo?
+        <a href="{{ route('admin.productos.create') }}" target="_blank" rel="noopener" class="font-semibold text-indigo-400 hover:underline">Créalo primero con stock 0</a>
+    </p>
 
     <div class="mt-4 overflow-x-auto">
         <table class="w-full min-w-[960px] text-sm">

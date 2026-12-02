@@ -102,6 +102,26 @@
         </div>
     </div>
 
+    {{-- Confirmación final de la compra --}}
+    <div id="confirmarCompra" class="group fixed inset-0 z-2500 flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-labelledby="confirmarCompraTitulo" hidden>
+        <div class="absolute inset-0 bg-[rgba(10,10,14,0.35)] opacity-0 backdrop-blur-[10px] transition-opacity duration-200 group-[.abierto]:opacity-100" data-revisar></div>
+        <div class="relative w-[min(440px,100%)] translate-y-2 rounded-2xl bg-white p-7 text-tinta opacity-0 shadow-[0_30px_60px_-20px_rgba(0,0,0,0.45)] transition-[opacity,translate] duration-200 group-[.abierto]:translate-y-0 group-[.abierto]:opacity-100">
+            <span class="mx-auto mb-4 flex size-12 items-center justify-center rounded-full bg-perla text-[18px]"><i class="fa-solid fa-receipt"></i></span>
+            <h2 id="confirmarCompraTitulo" class="text-center text-[18px] font-semibold">Confirma tu pedido</h2>
+            <p class="mt-1.5 text-center text-[14px] text-suave">Revisa el resumen antes de finalizar la compra.</p>
+            <dl class="mt-5 divide-y divide-[#ececec] rounded-xl border border-[#ececec] text-[14px] [&>div]:flex [&>div]:items-center [&>div]:justify-between [&>div]:gap-4 [&>div]:px-4 [&>div]:py-3 [&_dt]:text-suave [&_dd]:text-right">
+                <div><dt>Método de pago</dt><dd id="confirmarCompraMetodo" class="font-medium"></dd></div>
+                <div><dt>Productos</dt><dd id="confirmarCompraPares" class="font-medium"></dd></div>
+                <div><dt>Total a pagar</dt><dd id="confirmarCompraTotal" class="text-[17px] font-semibold"></dd></div>
+            </dl>
+            <p id="confirmarCompraAviso" class="mt-4 rounded-[10px] bg-perla px-3.5 py-3 text-[13px] leading-[1.6] text-suave"></p>
+            <div class="mt-6 grid grid-cols-2 gap-2.5">
+                <button type="button" data-revisar class="flex w-full cursor-pointer items-center justify-center rounded-full border border-[#cacacb] bg-white p-[15px] text-[15px] font-medium text-tinta transition-colors duration-200 hover:border-tinta hover:bg-perla">Revisar</button>
+                <button type="button" data-confirmar-pedido class="flex w-full cursor-pointer items-center justify-center rounded-full border-none bg-tinta p-[15px] text-[15px] font-medium text-white transition-colors duration-200 hover:bg-[#333]">Confirmar pedido</button>
+            </div>
+        </div>
+    </div>
+
     <div id="alerta" class="fixed inset-0 z-2000 items-center justify-center bg-[rgba(10,10,14,0.35)] backdrop-blur-[10px]" style="display: none;">
         <div class="w-[min(420px,90vw)] rounded-2xl bg-white p-7 text-center text-tinta">
             <h2 class="text-[1.5em] font-bold">¡Pedido confirmado!</h2>

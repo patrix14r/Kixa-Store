@@ -59,6 +59,9 @@
                 <div>
                     <p class="text-xs kx-muted">Pago</p>
                     <p>{{ ucfirst($pedido->metodo_pago_detalle) }}</p>
+                    @if ($pedido->estado_cobro)
+                        <span @class(['mt-1 inline-block whitespace-nowrap', 'kx-badge-bajo' => str_starts_with($pedido->estado_cobro, 'Por cobrar'), 'kx-badge-ok' => ! str_starts_with($pedido->estado_cobro, 'Por cobrar')])>{{ $pedido->estado_cobro }}</span>
+                    @endif
                 </div>
                 <div>
                     <p class="text-xs kx-muted">Total</p>

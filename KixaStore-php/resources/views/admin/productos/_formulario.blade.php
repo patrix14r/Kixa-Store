@@ -51,8 +51,13 @@
                 @error('precio') <p class="kx-error">{{ $message }}</p> @enderror
             </div>
             <div>
-                <label for="subcategoria" class="kx-label">Subcategoría</label>
-                <input type="text" id="subcategoria" name="subcategoria" value="{{ old('subcategoria', $producto->subcategoria) }}" class="kx-input" maxlength="50" placeholder="urbanas, running, chimpunes...">
+                <label for="subcategoria" class="kx-label">Disciplina (subcategoría)</label>
+                <select id="subcategoria" name="subcategoria" class="kx-input">
+                    <option value="">Sin disciplina</option>
+                    @foreach ($subcategorias as $clave => $disciplina)
+                        <option value="{{ $clave }}" @selected(old('subcategoria', $producto->subcategoria) === $clave)>{{ $disciplina[0] }}</option>
+                    @endforeach
+                </select>
                 @error('subcategoria') <p class="kx-error">{{ $message }}</p> @enderror
             </div>
             <div class="flex flex-wrap items-end gap-5 pb-2 text-sm">

@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Marca;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\File;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
@@ -50,12 +51,18 @@ class MarcaController extends Controller
     // Actualiza la marca y sus productos
     public function update(Request $request, Marca $marca)
     {
+        $logoAnterior = $marca->logo;
         $datos = $this->validar($request, $marca);
 
         DB::transaction(function () use ($marca, $datos) {
             $marca->update($datos);
             $marca->productos()->update(['marca' => $marca->nombre]);
         });
+
+        // Borra el logo reemplazado
+        if (isset($datos['logo']) && $logoAnterior !== $datos['logo']) {
+            $this->borrarLogo($logoAnterior);
+        }
 
         return redirect()->route('admin.marcas.index')->with('exito', 'Marca actualizada correctamente.');
     }
@@ -68,6 +75,16 @@ class MarcaController extends Controller
         $texto = $marca->activo ? 'activada' : 'desactivada';
 
         return back()->with('exito', "Marca {$marca->nombre} {$texto}.");
+    }
+
+    // Solo borra logos subidos desde el panel
+    private function borrarLogo(?string $ruta): void
+    {
+        $subidoDesdePanel = $ruta && str_starts_with($ruta, 'images/brands/') && preg_match('/-\d{10}\.\w+$/', $ruta);
+
+        if ($subidoDesdePanel && File::exists(public_path($ruta))) {
+            File::delete(public_path($ruta));
+        }
     }
 
     // Valida datos y guarda el logo
@@ -94,7 +111,7 @@ class MarcaController extends Controller
 
         if ($request->hasFile('logo_archivo')) {
             $archivo = $request->file('logo_archivo');
-            $nombre = $datos['slug'] . '-' . time() . '.' . $archivo->extension();
+            $nombre = $datos['slug'] . '-' . now()->timestamp . '.' . $archivo->extension();
             $archivo->move(public_path('images/brands'), $nombre);
             $datos['logo'] = 'images/brands/' . $nombre;
         }

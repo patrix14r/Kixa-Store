@@ -86,8 +86,9 @@
     </div>
 </div>
 
+<div class="mt-6 grid grid-cols-1 gap-6 xl:grid-cols-12">
 {{-- Estadísticas de ingresos --}}
-<div class="kx-card mt-6 p-6">
+<div class="kx-card p-6 xl:col-span-8">
     <div class="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
         <div>
             <h2 class="text-lg font-bold">Estadísticas de Ingresos (S/)</h2>
@@ -101,6 +102,28 @@
     <div class="relative mt-4 h-72">
         <canvas id="graficoVentas" data-grafico='@json($grafico)'></canvas>
     </div>
+</div>
+
+{{-- Top 5 productos más vendidos --}}
+<div class="kx-card flex flex-col p-6 xl:col-span-4">
+    <h2 class="text-lg font-bold">Más vendidos</h2>
+    <p class="text-sm kx-muted">Top 5 por pares vendidos, sin cancelados.</p>
+    <ol class="mt-4 divide-y divide-zinc-800/60">
+        @forelse ($masVendidos as $vendido)
+            <li class="flex items-center gap-3 py-3">
+                <span class="w-5 shrink-0 text-center text-sm font-bold {{ $loop->first ? 'text-indigo-400' : 'kx-muted' }}">{{ $loop->iteration }}</span>
+                <img src="{{ $vendido->url_imagen }}" alt="{{ $vendido->nombre }}" loading="lazy" class="h-10 w-10 shrink-0 rounded-lg bg-zinc-900 object-contain p-1">
+                <div class="min-w-0 flex-1">
+                    <a href="{{ route('admin.productos.edit', $vendido) }}" class="block truncate text-sm font-medium hover:text-indigo-400">{{ $vendido->nombre }}</a>
+                    <p class="text-xs kx-muted">{{ $vendido->marca }}</p>
+                </div>
+                <span class="kx-badge-neutro shrink-0 whitespace-nowrap">{{ $vendido->pares_vendidos }} {{ (int) $vendido->pares_vendidos === 1 ? 'par' : 'pares' }}</span>
+            </li>
+        @empty
+            <li class="py-6 text-center text-sm kx-muted">Aún no hay ventas registradas.</li>
+        @endforelse
+    </ol>
+</div>
 </div>
 
 <div class="mt-6 grid grid-cols-1 gap-6 xl:grid-cols-12">
