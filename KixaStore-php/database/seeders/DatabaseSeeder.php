@@ -17,5 +17,13 @@ class DatabaseSeeder extends Seeder
             MarcaSeeder::class,
             ProductoSeeder::class,
         ]);
+
+        // Datos de demo solo fuera de los tests
+        if (! app()->runningUnitTests()) {
+            $this->call([
+                AbastecimientoSeeder::class,
+                PedidoSeeder::class,
+            ]);
+        }
     }
 }

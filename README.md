@@ -32,4 +32,5 @@ php artisan serve
 ## Credenciales de prueba
 
 - **Administradores:** `admin@kixa.com` y `chambergo@kixa.com` / `admin123`
-- **Clientes:** `cliente@kixa.com`, `junior@kixa.com` y `victor@kixa.com` / `cliente123`
+- **Clientes:** `cliente@kixa.com`, `junior@kixa.com`, `victor@kixa.com` y `maria@kixa.com` / `cliente123`
+- **Datos de demo:** `PedidoSeeder` (7 pedidos de los últimos 15 días, uno por estado) y `AbastecimientoSeeder` (`LOT-0001` y `LOT-0002` recibidos de proveedores distintos, `LOT-0003` pendiente). No se cargan en `php artisan test`.

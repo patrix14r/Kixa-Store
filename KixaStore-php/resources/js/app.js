@@ -188,6 +188,35 @@ modalVista?.addEventListener('click', (e) => {
     }
 });
 
+// Diálogo de confirmación reutilizable
+const dialogoConfirmar = document.getElementById('kx-confirmar');
+const confirmarAccion = (mensaje, { titulo = '¿Confirmas esta acción?', aceptar = 'Confirmar' } = {}) => {
+    if (!dialogoConfirmar) return Promise.resolve(window.confirm(mensaje));
+
+    dialogoConfirmar.querySelector('[data-confirmar-titulo]').textContent = titulo;
+    dialogoConfirmar.querySelector('[data-confirmar-mensaje]').textContent = mensaje;
+    const botonAceptar = dialogoConfirmar.querySelector('[data-confirmar-aceptar]');
+    botonAceptar.textContent = aceptar;
+    dialogoConfirmar.classList.replace('hidden', 'flex');
+    botonAceptar.focus();
+
+    return new Promise((resolver) => {
+        const cerrar = (respuesta) => {
+            dialogoConfirmar.classList.replace('flex', 'hidden');
+            dialogoConfirmar.removeEventListener('click', alHacerClic);
+            document.removeEventListener('keydown', alPulsarTecla);
+            resolver(respuesta);
+        };
+        const alHacerClic = (e) => {
+            if (e.target.closest('[data-confirmar-aceptar]')) cerrar(true);
+            else if (e.target === dialogoConfirmar || e.target.closest('[data-confirmar-cancelar]')) cerrar(false);
+        };
+        const alPulsarTecla = (e) => { if (e.key === 'Escape') cerrar(false); };
+        dialogoConfirmar.addEventListener('click', alHacerClic);
+        document.addEventListener('keydown', alPulsarTecla);
+    });
+};
+
 // Abastecimiento: filas del lote y resumen
 const formLote = document.querySelector('[data-form-lote]');
 if (formLote) {
@@ -308,13 +337,46 @@ if (formLote) {
         recalcularLote();
     });
 
+    // Protección de salida del lote
+    let loteModificado = formLote.hasAttribute('data-lote-modificado');
+    let salidaLibre = false;
+    formLote.addEventListener('input', (e) => { if (!e.target.matches('[data-filtro-productos]')) loteModificado = true; });
+    formLote.addEventListener('change', (e) => { if (!e.target.matches('[data-filtro-productos]')) loteModificado = true; });
+    document.querySelector('[data-agregar-fila]')?.addEventListener('click', () => { loteModificado = true; });
+
+    // Pregunta antes de salir por un enlace
+    document.addEventListener('click', (e) => {
+        const enlace = e.target.closest('a[href]');
+        if (!enlace || !loteModificado || salidaLibre || e.defaultPrevented) return;
+        if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || enlace.target === '_blank') return;
+        const url = new URL(enlace.href, location.href);
+        if (url.pathname === location.pathname && url.hash) return;
+        e.preventDefault();
+        confirmarAccion('Se perderán los datos del lote en curso.', { titulo: '¿Deseas salir?', aceptar: 'Salir' })
+            .then((salir) => {
+                if (!salir) return;
+                salidaLibre = true;
+                window.location.href = url.href;
+            });
+    });
+
+    // Aviso del navegador al cerrar o recargar
+    window.addEventListener('beforeunload', (e) => {
+        if (!loteModificado || salidaLibre) return;
+        e.preventDefault();
+        e.returnValue = '';
+    });
+
     // No envía si hay tallas repetidas
     formLote.addEventListener('submit', (e) => {
         if (marcarDuplicados()) {
             e.preventDefault();
             filasLote.querySelector('[data-aviso-duplicado]:not(.hidden)')?.closest('[data-fila-lote]')
                 .querySelector('[data-talla-abastecimiento]').focus();
+            return;
         }
+        // Desactiva el aviso al enviar
+        salidaLibre = true;
     });
     filasLote.addEventListener('input', recalcularLote);
     filasLote.addEventListener('click', (e) => {
@@ -331,6 +393,8 @@ if (formLote) {
 // Pide confirmación antes de enviar
 document.querySelectorAll('form[data-confirmar]').forEach((form) => {
     form.addEventListener('submit', (e) => {
-        if (!window.confirm(form.dataset.confirmar)) e.preventDefault();
+        e.preventDefault();
+        confirmarAccion(form.dataset.confirmar, { titulo: form.dataset.confirmarTitulo, aceptar: form.dataset.confirmarBoton })
+            .then((confirmado) => { if (confirmado) form.submit(); });
     });
 });

@@ -61,13 +61,25 @@ class AdminController extends Controller
             ->limit(5)
             ->get();
 
+        // Top 5 más vendidos sin cancelados
+        $masVendidos = Producto::select('productos.*')
+            ->selectRaw('SUM(order_items.cantidad) as pares_vendidos')
+            ->join('order_items', 'order_items.producto_id', '=', 'productos.id')
+            ->join('pedidos', 'pedidos.id', '=', 'order_items.pedido_id')
+            ->where('pedidos.estado', '!=', 'Cancelado')
+            ->groupBy('productos.id')
+            ->orderByDesc('pares_vendidos')
+            ->orderBy('productos.nombre')
+            ->limit(5)
+            ->get();
+
         // Últimos 5 pedidos
         $pedidosRecientes = Pedido::with(['usuario', 'items.producto'])->latest()->limit(5)->get();
 
         return view('admin.home', compact(
             'totalClientes', 'totalPedidos', 'pedidosPendientes', 'productosPorMarca',
             'disponibilidad', 'tallasConStock', 'totalTallas', 'tallasAgotadas', 'totalVentas', 'totalProductos',
-            'grafico', 'marcasFiltro', 'marcaActiva', 'alertas', 'pedidosRecientes'
+            'grafico', 'marcasFiltro', 'marcaActiva', 'alertas', 'pedidosRecientes', 'masVendidos'
         ));
     }
 }

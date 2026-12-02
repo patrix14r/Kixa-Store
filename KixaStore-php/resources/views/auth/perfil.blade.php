@@ -143,6 +143,9 @@
                             <div>
                                 <h2>Orden {{ $pedido->codigo_orden }}</h2>
                                 <p class="mt-1 text-[13px] text-suave max-escritorio:[overflow-wrap:anywhere]">{{ $pedido->created_at->format('d/m/Y') }} · {{ $pedido->metodo_pago_detalle }} · Estado: {{ $pedido->estado }}</p>
+                                @if ($pedido->estado_cobro)
+                                    <span @class(['mt-2 inline-block rounded-full px-2.5 py-0.5 text-[12px] font-semibold', 'bg-[#fffbeb] text-[#92400e]' => str_starts_with($pedido->estado_cobro, 'Por cobrar'), 'bg-[#ecfdf5] text-exito' => ! str_starts_with($pedido->estado_cobro, 'Por cobrar')])>{{ $pedido->estado_cobro }}</span>
+                                @endif
                             </div>
                             {{-- Total y boleta PDF --}}
                             <div class="flex flex-col items-end gap-2 max-escritorio:items-start">
@@ -152,6 +155,24 @@
                                     <a href="{{ route('pedidos.boleta', ['pedido' => $pedido, 'descargar' => 1]) }}" title="Descargar boleta {{ $pedido->codigo_orden }} en PDF"><i class="fa-solid fa-download"></i> Descargar</a>
                                 </div>
                             </div>
+                        </div>
+
+                        {{-- Mensaje del estado actual --}}
+                        <div @class([
+                            'mb-5 flex items-start gap-2.5 rounded-[10px] px-4 py-3 text-[14px] leading-[1.55]',
+                            'bg-[#ecfdf5] text-exito' => $pedido->mensaje_estado['tono'] === 'exito',
+                            'bg-perla text-tinta' => $pedido->mensaje_estado['tono'] === 'info',
+                            'bg-[#fffbeb] text-[#92400e]' => $pedido->mensaje_estado['tono'] === 'aviso',
+                            'bg-[#fef2f2] text-[#b91c1c]' => $pedido->mensaje_estado['tono'] === 'error',
+                        ])>
+                            <i @class([
+                                'fa-solid mt-[3px]',
+                                'fa-circle-check' => $pedido->mensaje_estado['tono'] === 'exito',
+                                'fa-truck-fast' => $pedido->mensaje_estado['tono'] === 'info',
+                                'fa-clock' => $pedido->mensaje_estado['tono'] === 'aviso',
+                                'fa-ban' => $pedido->mensaje_estado['tono'] === 'error',
+                            ])></i>
+                            <p class="font-medium">{{ $pedido->mensaje_estado['texto'] }}</p>
                         </div>
 
                         {{-- Barra de seguimiento del pedido --}}
@@ -165,8 +186,6 @@
                                     ])>{{ $paso }}</li>
                                 @endforeach
                             </ol>
-                        @else
-                            <p class="mb-4 font-semibold text-[#b91c1c]">Pedido cancelado</p>
                         @endif
 
                         <ul class="flex flex-col gap-3 [&>li]:grid [&>li]:grid-cols-[64px_minmax(0,1fr)_auto] [&>li]:items-center [&>li]:gap-3.5 [&_strong]:block [&_strong]:text-[14px] [&_strong]:font-semibold [&_span]:text-[13px] [&_span]:text-suave">

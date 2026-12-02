@@ -485,7 +485,7 @@ function mostrarTarjeta() {
             </div>
 
             <label for="tarjetaNumero">Número de tarjeta</label>
-            <input type="text" id="tarjetaNumero" placeholder="0000 0000 0000 0000" maxlength="23" inputmode="numeric" autocomplete="cc-number">
+            <input type="text" id="tarjetaNumero" placeholder="0000 0000 0000 0000" maxlength="19" inputmode="numeric" autocomplete="cc-number">
 
             <label for="tarjetaTitular">Titular (como figura en la tarjeta)</label>
             <input type="text" id="tarjetaTitular" placeholder="Ej. Ana Torres" maxlength="100" autocomplete="cc-name">
@@ -527,12 +527,13 @@ function activarTarjeta() {
     if (!tarjeta || !numero) return;
 
     numero.addEventListener("input", () => {
-        const digitos = numero.value.replace(/\D/g, "").slice(0, 19);
+        // Máximo 16 dígitos (Visa / Mastercard)
+        const digitos = numero.value.replace(/\D/g, "").slice(0, 16);
         numero.value = digitos.replace(/(\d{4})(?=\d)/g, "$1 ");
         const marca = detectarMarca(digitos);
         tarjeta.dataset.marca = marca;
         document.getElementById("tarjetaMarca").innerHTML = ICONO_MARCA[marca];
-        const relleno = digitos.padEnd(Math.max(16, digitos.length), "•");
+        const relleno = digitos.padEnd(16, "•");
         document.getElementById("tarjetaNumeroVista").textContent = relleno.replace(/(.{4})(?=.)/g, "$1 ");
     });
 
@@ -622,6 +623,7 @@ function datosTarjeta() {
 
     const errores = [
         !numero ? ["tarjetaNumero", "Ingresa el número de tu tarjeta."]
+            : numero.length !== 16 ? ["tarjetaNumero", "El número de tarjeta debe tener 16 dígitos."]
             : !pasaLuhn(numero) ? ["tarjetaNumero", "El número de tarjeta no es válido."] : null,
         titular.length < 3 ? ["tarjetaTitular", "Ingresa el nombre del titular de la tarjeta."] : null,
         !formatoMMAA ? ["tarjetaVencimiento", "Usa el formato MM/AA."]
@@ -688,6 +690,51 @@ function confirmar(metodo) {
     const tarjeta = metodo === "Tarjeta" ? datosTarjeta() : {};
     if (!tarjeta) return;
 
+    // Confirmación final antes de enviar
+    const detalleMetodo = metodo === "Tarjeta" ? `Tarjeta •••• ${tarjeta.tarjeta_numero.slice(-4)}` : "Contraentrega (efectivo)";
+    pedirConfirmacionFinal(metodo, detalleMetodo).then((confirmado) => {
+        if (confirmado) enviarPedido(metodo, direccion, dniInput, telInput, tarjeta);
+    });
+}
+
+// Muestra el resumen y espera la respuesta
+function pedirConfirmacionFinal(metodo, detalleMetodo) {
+    const dialogo = document.getElementById("confirmarCompra");
+    if (!dialogo) return Promise.resolve(true);
+
+    const pares = carrito.reduce((t, p) => t + cantidadValida(p.cantidad), 0);
+    const productos = totalCarrito();
+    document.getElementById("confirmarCompraMetodo").textContent = detalleMetodo;
+    document.getElementById("confirmarCompraPares").textContent = `${pares} ${pares === 1 ? "par" : "pares"}`;
+    document.getElementById("confirmarCompraTotal").textContent = soles(productos + costoEnvio(productos));
+    document.getElementById("confirmarCompraAviso").textContent = metodo === "Tarjeta"
+        ? "Al confirmar se cobrará el total a tu tarjeta. Los pagos con tarjeta confirmados no se revierten automáticamente."
+        : "Pagarás el total en efectivo al recibir tu pedido. Ten el monto listo para el repartidor.";
+
+    dialogo.hidden = false;
+    requestAnimationFrame(() => dialogo.classList.add("abierto"));
+    dialogo.querySelector("[data-confirmar-pedido]")?.focus();
+
+    return new Promise((resolver) => {
+        const cerrar = (respuesta) => {
+            dialogo.classList.remove("abierto");
+            setTimeout(() => { dialogo.hidden = true; }, 200);
+            dialogo.removeEventListener("click", alHacerClic);
+            document.removeEventListener("keydown", alPulsarTecla);
+            resolver(respuesta);
+        };
+        const alHacerClic = (e) => {
+            if (e.target.closest("[data-confirmar-pedido]")) cerrar(true);
+            else if (e.target.closest("[data-revisar]")) cerrar(false);
+        };
+        const alPulsarTecla = (e) => { if (e.key === "Escape") cerrar(false); };
+        dialogo.addEventListener("click", alHacerClic);
+        document.addEventListener("keydown", alPulsarTecla);
+    });
+}
+
+// Envía el pedido al servidor
+function enviarPedido(metodo, direccion, dniInput, telInput, tarjeta) {
     const csrfMeta = document.querySelector('meta[name="csrf-token"]');
     const token = csrfMeta ? csrfMeta.getAttribute("content") : "";
 

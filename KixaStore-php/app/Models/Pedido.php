@@ -94,6 +94,35 @@ class Pedido extends Model
             : $this->metodo_pago);
     }
 
+    // Etiqueta de cobro en contraentrega
+    protected function estadoCobro(): Attribute
+    {
+        return Attribute::get(fn () => $this->metodo_pago !== 'Contraentrega' ? null : match ($this->estado) {
+            'Pendiente', 'Enviado' => 'Por cobrar al entregar',
+            'Pagado'               => 'Cobrado en efectivo',
+            'Entregado'            => 'Cobrado al entregar',
+            default                => null,
+        });
+    }
+
+    // Mensaje amigable para el cliente
+    protected function mensajeEstado(): Attribute
+    {
+        return Attribute::get(function () {
+            $efectivo = $this->metodo_pago === 'Contraentrega' && in_array($this->estado, ['Pendiente', 'Enviado'], true)
+                ? ' Recuerda tener S/ ' . number_format((float) $this->total, 2) . ' en efectivo al recibirlo.'
+                : '';
+
+            return match ($this->estado) {
+                'Pendiente' => ['tono' => 'aviso', 'texto' => 'Recibimos tu pedido y lo estamos preparando.' . $efectivo],
+                'Pagado'    => ['tono' => 'info', 'texto' => 'Pago confirmado: estamos preparando tu pedido.'],
+                'Enviado'   => ['tono' => 'info', 'texto' => 'Tu pedido está en camino.' . $efectivo],
+                'Entregado' => ['tono' => 'exito', 'texto' => 'Tu pedido ha sido entregado. ¡Gracias por comprar en Kixa!'],
+                default     => ['tono' => 'error', 'texto' => 'Este pedido fue cancelado y no seguirá avanzando.'],
+            };
+        });
+    }
+
     // Cliente dueño del pedido
     public function usuario(): BelongsTo
     {

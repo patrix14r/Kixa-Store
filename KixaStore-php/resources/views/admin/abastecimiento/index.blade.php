@@ -73,12 +73,12 @@
                         @if ($orden->estado === 'Pendiente')
                             <div class="flex justify-end gap-2">
                                 {{-- Confirmar recepción del lote --}}
-                                <form action="{{ route('admin.abastecimiento.recibir', $orden) }}" method="POST" data-confirmar="¿Llegó el lote {{ $orden->codigo_lote }} completo? Se sumarán {{ $orden->unidades }} pares al stock.">
+                                <form action="{{ route('admin.abastecimiento.recibir', $orden) }}" method="POST" data-confirmar="¿Llegó el lote {{ $orden->codigo_lote }} completo? Se sumarán {{ $orden->unidades }} pares al stock." data-confirmar-titulo="Confirmar recepción" data-confirmar-boton="Sí, recibir lote">
                                     @csrf
                                     @method('PATCH')
                                     <button type="submit" class="kx-btn-primary whitespace-nowrap px-3 py-1.5"><i class="fa-solid fa-box-open"></i>Confirmar recepción</button>
                                 </form>
-                                <form action="{{ route('admin.abastecimiento.cancelar', $orden) }}" method="POST">
+                                <form action="{{ route('admin.abastecimiento.cancelar', $orden) }}" method="POST" data-confirmar="El lote {{ $orden->codigo_lote }} quedará cancelado y no sumará stock. Esta acción no se puede deshacer." data-confirmar-titulo="¿Cancelar el lote?" data-confirmar-boton="Sí, cancelar lote">
                                     @csrf
                                     @method('PATCH')
                                     <button type="submit" class="kx-btn-ghost px-3 py-1.5 text-red-400"><i class="fa-solid fa-ban"></i>Cancelar</button>

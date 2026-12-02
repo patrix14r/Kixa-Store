@@ -162,6 +162,19 @@
     </div>
 @endif
 
+{{-- Diálogo de confirmación del panel --}}
+<div id="kx-confirmar" class="fixed inset-0 z-60 hidden items-center justify-center bg-black/60 p-4 backdrop-blur-sm" role="dialog" aria-modal="true" aria-labelledby="kx-confirmar-titulo">
+    <div class="kx-card w-full max-w-sm p-6 text-center shadow-2xl shadow-black/60">
+        <span class="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-full bg-indigo-500/10 text-lg text-indigo-400" data-confirmar-icono><i class="fa-solid fa-circle-question"></i></span>
+        <h2 id="kx-confirmar-titulo" class="text-lg font-bold" data-confirmar-titulo>¿Confirmas esta acción?</h2>
+        <p class="mt-2 text-sm kx-muted" data-confirmar-mensaje></p>
+        <div class="mt-6 grid grid-cols-2 gap-3">
+            <button type="button" class="kx-btn-ghost" data-confirmar-cancelar>Volver</button>
+            <button type="button" class="kx-btn-primary" data-confirmar-aceptar>Confirmar</button>
+        </div>
+    </div>
+</div>
+
 @stack('scripts')
 </body>
 </html>

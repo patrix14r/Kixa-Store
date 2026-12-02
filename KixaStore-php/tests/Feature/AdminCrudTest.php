@@ -604,11 +604,11 @@ class AdminCrudTest extends TestCase
     {
         $this->seed(\Database\Seeders\UserSeeder::class); // segunda corrida: no debe duplicar
 
-        $this->assertSame(5, User::count());
+        $this->assertSame(6, User::count());
         foreach (['admin@kixa.com', 'chambergo@kixa.com'] as $email) {
             $this->assertTrue(User::where('email', $email)->first()->hasRole('admin'));
         }
-        foreach (['cliente@kixa.com', 'junior@kixa.com', 'victor@kixa.com'] as $email) {
+        foreach (['cliente@kixa.com', 'junior@kixa.com', 'victor@kixa.com', 'maria@kixa.com'] as $email) {
             $this->assertTrue(User::where('email', $email)->first()->hasRole('cliente'));
         }
         $this->assertTrue(\Illuminate\Support\Facades\Hash::check('admin123', $this->admin->password));

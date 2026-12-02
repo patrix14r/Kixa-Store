@@ -117,7 +117,7 @@ class CarritoController extends Controller
         // Valida datos de pago y del carrito
         $request->validate([
             'metodo_pago'      => ['required', Rule::in(self::METODOS_PAGO)],
-            'tarjeta_numero'   => ['exclude_unless:metodo_pago,Tarjeta', 'bail', 'required', 'regex:/^[0-9]{13,19}$/',
+            'tarjeta_numero'   => ['exclude_unless:metodo_pago,Tarjeta', 'bail', 'required', 'regex:/^[0-9]{16}$/',
                 fn ($campo, $valor, $falla) => self::pasaLuhn($valor) || $falla('El número de tarjeta no es válido.')],
             'tarjeta_titular'  => ['exclude_unless:metodo_pago,Tarjeta', 'bail', 'required', 'string', 'min:3', 'max:100', "regex:/^[\pL\s.'-]+$/u"],
             'tarjeta_vencimiento' => ['exclude_unless:metodo_pago,Tarjeta', 'bail', 'required', 'regex:/^(0[1-9]|1[0-2])\/[0-9]{2}$/',
@@ -134,7 +134,7 @@ class CarritoController extends Controller
         ], [
             'metodo_pago.in'               => 'Elige Tarjeta o Contraentrega como método de pago.',
             'tarjeta_numero.required'      => 'Ingresa el número de tu tarjeta.',
-            'tarjeta_numero.regex'         => 'El número de tarjeta debe tener entre 13 y 19 dígitos.',
+            'tarjeta_numero.regex'         => 'El número de tarjeta debe tener 16 dígitos.',
             'tarjeta_titular.required'     => 'Ingresa el nombre del titular de la tarjeta.',
             'tarjeta_titular.regex'        => 'El titular solo puede contener letras y espacios.',
             'tarjeta_vencimiento.required' => 'Ingresa la fecha de vencimiento.',
