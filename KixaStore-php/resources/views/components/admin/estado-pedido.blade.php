@@ -6,4 +6,4 @@
     'kx-badge-neutro' => in_array($estado, ['Pagado', 'Enviado']),
     'kx-badge-ok' => $estado === 'Entregado',
     'kx-badge-agotado' => $estado === 'Cancelado',
-]) }}>{{ $estado }}</span>
+]) }}>{{ $slot }}{{ $estado }}</span>

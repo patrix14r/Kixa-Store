@@ -50,6 +50,32 @@ class OrdenAbastecimiento extends Model
         return Attribute::get(fn () => round($this->detalles->sum(fn (DetalleAbastecimiento $d) => $d->ganancia_estimada), 2));
     }
 
+    // Tallas del lote agrupadas por modelo
+    protected function desglose(): Attribute
+    {
+        return Attribute::get(fn () => $this->detalles
+            ->groupBy(fn (DetalleAbastecimiento $d) => $d->talla?->producto?->nombre ?? 'Producto retirado'));
+    }
+
+    // Resumen de una sola línea
+    protected function resumenProductos(): Attribute
+    {
+        return Attribute::get(function () {
+            $modelos = $this->desglose;
+            $primero = $modelos->keys()->first() ?? 'Sin productos';
+
+            if ($modelos->count() > 1) {
+                $resto = $modelos->count() - 1;
+
+                return "{$primero} + {$resto} " . ($resto === 1 ? 'modelo más' : 'modelos más');
+            }
+
+            $tallas = $this->detalles->count();
+
+            return "{$primero} · {$tallas} " . ($tallas === 1 ? 'talla' : 'tallas');
+        });
+    }
+
     // Un lote tiene muchas filas
     public function detalles(): HasMany
     {

@@ -38,6 +38,12 @@
                 <i class="fa-solid fa-magnifying-glass pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 text-xs text-zinc-500"></i>
                 <input type="search" class="kx-input w-72 pl-9 max-sm:w-full" placeholder="Filtrar por marca, modelo o SKU..." autocomplete="off" data-filtro-productos>
             </label>
+            {{-- Solo modelos con tallas críticas --}}
+            <label class="inline-flex cursor-pointer select-none items-center gap-2 rounded-xl border border-zinc-800 bg-[#09090b] px-3 py-2.5 text-sm text-zinc-300 transition hover:text-white has-[:checked]:border-amber-500/40 has-[:checked]:text-amber-300">
+                <input type="checkbox" class="peer sr-only" data-filtro-critico>
+                <span class="relative h-4 w-7 rounded-full bg-zinc-700 transition after:absolute after:top-0.5 after:left-0.5 after:h-3 after:w-3 after:rounded-full after:bg-zinc-300 after:transition peer-checked:bg-amber-500/70 peer-checked:after:translate-x-3 peer-checked:after:bg-white peer-focus-visible:ring-2 peer-focus-visible:ring-indigo-500" aria-hidden="true"></span>
+                Solo stock crítico (≤ {{ $stockCritico }})
+            </label>
             <button type="button" class="kx-btn-ghost" data-agregar-fila><i class="fa-solid fa-plus"></i>Agregar fila</button>
         </div>
     </div>

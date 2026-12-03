@@ -270,13 +270,18 @@ if (formLote) {
         total.classList.toggle('text-amber-400', ganancia < 0);
     };
 
-    // Filtro rápido de productos
+    // Filtro rápido por texto y stock crítico
     const filtroProductos = document.querySelector('[data-filtro-productos]');
+    const filtroCritico = document.querySelector('[data-filtro-critico]');
     const aplicarFiltro = () => {
         const termino = normalizar(filtroProductos?.value.trim() || '');
+        const soloCritico = filtroCritico?.checked ?? false;
         filasLote.querySelectorAll('[data-producto-abastecimiento]').forEach((select) => {
             [...select.options].forEach((opcion) => {
-                const oculta = termino !== '' && opcion.value !== '' && !opcion.selected && !normalizar(opcion.text).includes(termino);
+                const noCoincide = termino !== '' && !normalizar(opcion.text).includes(termino);
+                const noCritico = soloCritico && !catalogo[opcion.value]?.critico;
+                // Nunca oculta el producto ya elegido
+                const oculta = opcion.value !== '' && !opcion.selected && (noCoincide || noCritico);
                 opcion.hidden = oculta;
                 opcion.disabled = oculta;
             });
@@ -284,6 +289,7 @@ if (formLote) {
     };
     filtroProductos?.addEventListener('input', aplicarFiltro);
     filtroProductos?.addEventListener('keydown', (e) => e.key === 'Enter' && e.preventDefault());
+    filtroCritico?.addEventListener('change', aplicarFiltro);
 
     // Tallas ya elegidas en otras filas
     const tallasUsadas = (excepto) => [...filasLote.querySelectorAll('[data-fila-lote]')]
@@ -340,8 +346,9 @@ if (formLote) {
     // Protección de salida del lote
     let loteModificado = formLote.hasAttribute('data-lote-modificado');
     let salidaLibre = false;
-    formLote.addEventListener('input', (e) => { if (!e.target.matches('[data-filtro-productos]')) loteModificado = true; });
-    formLote.addEventListener('change', (e) => { if (!e.target.matches('[data-filtro-productos]')) loteModificado = true; });
+    const esFiltro = (el) => el.matches('[data-filtro-productos], [data-filtro-critico]');
+    formLote.addEventListener('input', (e) => { if (!esFiltro(e.target)) loteModificado = true; });
+    formLote.addEventListener('change', (e) => { if (!esFiltro(e.target)) loteModificado = true; });
     document.querySelector('[data-agregar-fila]')?.addEventListener('click', () => { loteModificado = true; });
 
     // Pregunta antes de salir por un enlace

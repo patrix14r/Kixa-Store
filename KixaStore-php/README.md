@@ -57,7 +57,7 @@
 
 ## Cierre final
 
-- `/admin/pedidos`: tarjetas resumen (total, por despachar, en camino, entregados, ingresos sin cancelados), pestañas por estado, buscador y la barra de 4 pasos `<x-admin.seguimiento-pedido>`, que usa el mismo `Pedido::PASOS` / `paso_seguimiento` que el perfil del cliente.
+- `/admin/pedidos`: tarjetas resumen (total, por despachar, en camino, entregados, ingresos sin cancelados), pestañas por estado, buscador y tarjetas compactas de 2 filas: `<select>` solo con las transiciones válidas o badge con candado en estados finales (la barra de 4 pasos `paso_seguimiento` queda solo en el perfil del cliente).
 - Compra: al confirmarse, `CarritoController@procesar` marca `carrito_vaciado` en sesión y `carrito.js` borra el carrito activo y sus copias `kixa:<usuario>:carrito`; cada compra crea un pedido nuevo.
 - Login y Registro: tarjeta split-screen (marca + formulario), `novalidate` y mensajes en español con `public/js/auth.js`.
 

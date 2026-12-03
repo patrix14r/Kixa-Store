@@ -46,7 +46,7 @@
         <thead>
             <tr>
                 <th class="kx-th">Producto</th>
-                <th class="kx-th hidden xl:table-cell">Marca</th>
+                <th class="kx-th hidden 2xl:table-cell">Marca</th>
                 <th class="kx-th hidden lg:table-cell">SKU</th>
                 <th class="kx-th hidden md:table-cell">Categoría</th>
                 <th class="kx-th">Precio</th>
@@ -58,15 +58,25 @@
         <tbody>
             @forelse ($productos as $producto)
                 <tr class="kx-row">
-                    <td class="kx-td">
+                    <td class="kx-td min-w-[14rem]">
                         <div class="flex items-center gap-3">
                             <div class="kx-miniatura">
-                                <img src="{{ str_starts_with((string) $producto->imagen, 'http') ? $producto->imagen : asset($producto->imagen) }}" alt="{{ $producto->modelo }}" loading="lazy" decoding="async" class="h-full w-full rounded-lg object-cover">
+                                <img src="{{ $producto->url_imagen }}" alt="{{ $producto->modelo }}" loading="lazy" decoding="async" class="h-full w-full rounded-lg object-cover">
                             </div>
-                            <span class="min-w-0"><span class="block font-medium leading-tight">{{ $producto->modelo }}</span><span class="block text-xs kx-muted xl:hidden">{{ $producto->marca }}</span></span>
+                            <span class="min-w-0">
+                                <span class="block font-medium leading-tight">{{ $producto->modelo }}</span>
+                                <span class="block text-xs kx-muted 2xl:hidden">{{ $producto->marca }}</span>
+                                {{-- Etiquetas de vitrina bajo el nombre --}}
+                                @if ($producto->destacado || $producto->en_oferta)
+                                    <span class="mt-1 flex gap-1">
+                                        @if ($producto->destacado)<span class="inline-flex items-center gap-1 rounded-md border border-indigo-500/25 bg-indigo-500/10 px-1.5 py-px text-[10px] font-semibold text-indigo-300"><i class="fa-solid fa-star text-[9px]"></i>Destacado</span>@endif
+                                        @if ($producto->en_oferta)<span class="inline-flex items-center gap-1 rounded-md border border-amber-500/25 bg-amber-500/10 px-1.5 py-px text-[10px] font-semibold text-amber-300"><i class="fa-solid fa-tag text-[9px]"></i>Oferta</span>@endif
+                                    </span>
+                                @endif
+                            </span>
                         </div>
                     </td>
-                    <td class="kx-td hidden xl:table-cell"><span class="kx-badge-neutro">{{ $producto->marca }}</span></td>
+                    <td class="kx-td hidden 2xl:table-cell"><span class="kx-badge-neutro">{{ $producto->marca }}</span></td>
                     <td class="kx-td hidden whitespace-nowrap kx-muted lg:table-cell">{{ $producto->sku }}</td>
                     <td class="kx-td hidden md:table-cell">{{ $producto->categoria->nombre }}</td>
                     <td class="kx-td whitespace-nowrap font-semibold">S/ {{ number_format($producto->precio, 2) }}</td>
@@ -74,15 +84,11 @@
                         <span class="whitespace-nowrap {{ $producto->stock_total == 0 ? 'kx-badge-agotado' : ($producto->stock_total <= 10 ? 'kx-badge-bajo' : 'kx-badge-ok') }}">{{ (int) $producto->stock_total }} pares</span>
                     </td>
                     <td class="kx-td">
-                        <div class="flex max-w-[11rem] flex-wrap gap-1">
-                            <span class="{{ $producto->activo ? 'kx-badge-ok' : 'kx-badge-agotado' }}">{{ $producto->activo ? 'Activo' : 'Inactivo' }}</span>
-                            @if ($producto->destacado)<span class="kx-badge-neutro"><i class="fa-solid fa-star text-indigo-400"></i>Destacado</span>@endif
-                            @if ($producto->en_oferta)<span class="kx-badge-bajo"><i class="fa-solid fa-tag"></i>Oferta</span>@endif
-                        </div>
+                        <span class="whitespace-nowrap {{ $producto->activo ? 'kx-badge-ok' : 'kx-badge-neutro' }}">{{ $producto->activo ? 'Activo' : 'Inactivo' }}</span>
                     </td>
                     <td class="kx-td">
                         <div class="flex justify-end gap-1.5">
-                            <button type="button" class="kx-btn-ghost px-3 py-1.5" title="Ver" data-vista-rapida="{{ json_encode(['imagen' => str_starts_with((string) $producto->imagen, 'http') ? $producto->imagen : asset($producto->imagen), 'nombre' => $producto->nombre, 'marca' => $producto->marca, 'sku' => $producto->sku, 'categoria' => $producto->categoria->nombre, 'proveedor' => $producto->proveedor?->razon_social ?? 'Sin proveedor', 'precio' => 'S/ ' . number_format($producto->precio, 2), 'stock' => (int) $producto->stock_total . ' pares', 'descripcion' => $producto->descripcion ?: 'Sin descripción.', 'tienda' => route('producto.detalle', $producto->sku)], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) }}"><i class="fa-regular fa-eye"></i></button>
+                            <button type="button" class="kx-btn-ghost px-3 py-1.5" title="Ver" data-vista-rapida="{{ json_encode(['imagen' => $producto->url_imagen, 'nombre' => $producto->nombre, 'marca' => $producto->marca, 'sku' => $producto->sku, 'categoria' => $producto->categoria->nombre, 'proveedor' => $producto->proveedor?->razon_social ?? 'Sin proveedor', 'precio' => 'S/ ' . number_format($producto->precio, 2), 'stock' => (int) $producto->stock_total . ' pares', 'descripcion' => $producto->descripcion ?: 'Sin descripción.', 'tienda' => route('producto.detalle', $producto->sku)], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) }}"><i class="fa-regular fa-eye"></i></button>
                             <a href="{{ route('admin.productos.edit', $producto) }}" class="kx-btn-ghost px-3 py-1.5" title="Editar"><i class="fa-solid fa-pen"></i><span class="hidden 2xl:inline">Editar</span></a>
                             <form action="{{ route('admin.productos.estado', $producto) }}" method="POST">
                                 @csrf

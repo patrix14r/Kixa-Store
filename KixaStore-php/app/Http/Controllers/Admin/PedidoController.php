@@ -38,13 +38,15 @@ class PedidoController extends Controller
             ->paginate(12)
             ->withQueryString();
 
-        $conteos = Pedido::selectRaw('estado, count(*) as total')->groupBy('estado')->pluck('total', 'estado');
+        // Alias propio: 'total' choca con el cast decimal
+        $conteos = Pedido::toBase()->selectRaw('estado, count(*) as cantidad')->groupBy('estado')
+            ->pluck('cantidad', 'estado')->map(fn ($n) => (int) $n);
         $estados = self::ESTADOS;
         $transiciones = self::TRANSICIONES;
 
         $ingresos = (float) Pedido::where('estado', '!=', 'Cancelado')->sum('total');
         $resumen = [
-            ['etiqueta' => 'Total de pedidos', 'valor' => $conteos->sum(), 'icono' => 'fa-receipt', 'color' => 'text-indigo-400'],
+            ['etiqueta' => 'Total de pedidos', 'valor' => (int) $conteos->sum(), 'icono' => 'fa-receipt', 'color' => 'text-indigo-400'],
             ['etiqueta' => 'Por despachar', 'valor' => ($conteos['Pendiente'] ?? 0) + ($conteos['Pagado'] ?? 0), 'icono' => 'fa-box', 'color' => 'text-amber-400'],
             ['etiqueta' => 'En camino', 'valor' => $conteos['Enviado'] ?? 0, 'icono' => 'fa-truck-fast', 'color' => 'text-indigo-400'],
             ['etiqueta' => 'Entregados', 'valor' => $conteos['Entregado'] ?? 0, 'icono' => 'fa-circle-check', 'color' => 'text-emerald-400'],

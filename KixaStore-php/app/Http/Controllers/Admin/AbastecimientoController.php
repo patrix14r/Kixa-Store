@@ -58,6 +58,7 @@ class AbastecimientoController extends Controller
         // Mapa SKU con precio y tallas
         $catalogo = $productos->mapWithKeys(fn ($p) => [$p->sku => [
             'precio' => (float) $p->precio,
+            'critico' => $p->tallas->contains(fn ($t) => $t->stock <= ProductoTalla::STOCK_CRITICO),
             'tallas' => $p->tallas->map(fn ($t) => ['id' => $t->id, 'texto' => $this->textoTalla($t)])->values(),
         ]]);
 
@@ -68,6 +69,7 @@ class AbastecimientoController extends Controller
             'filas'       => $this->filasIniciales($request, $productos, $catalogo->all()),
             'filaVacia'   => $this->fila(),
             'codigoLote'  => $this->siguienteCodigo(),
+            'stockCritico' => ProductoTalla::STOCK_CRITICO,
         ]);
     }
 

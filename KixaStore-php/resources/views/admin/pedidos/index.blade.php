@@ -40,57 +40,72 @@
     @endforeach
 </div>
 
-<div class="mt-6 space-y-4">
+<div class="mt-6 space-y-3">
     @forelse ($pedidos as $pedido)
-        <article class="kx-card p-5">
-            <div class="grid grid-cols-2 gap-4 text-sm md:grid-cols-[1.3fr_1.3fr_1fr_1fr_1fr_auto] md:items-center">
-                <div>
+        <article class="kx-card px-5 py-4">
+            {{-- Fila 1: datos del pedido y estado --}}
+            <div class="grid grid-cols-2 items-center gap-x-5 gap-y-3 text-sm sm:grid-cols-3 xl:grid-cols-[7.5rem_minmax(0,1fr)_8.5rem_minmax(0,1.2fr)_6.5rem_10rem]">
+                <div class="min-w-0">
                     <p class="text-xs kx-muted">Pedido</p>
-                    <p class="font-semibold">{{ $pedido->codigo_orden }}</p>
+                    <p class="whitespace-nowrap font-semibold">{{ $pedido->codigo_orden }}</p>
                 </div>
-                <div>
+                <div class="min-w-0">
                     <p class="text-xs kx-muted">Cliente</p>
                     <p class="truncate font-medium">{{ $pedido->usuario?->name ?? 'Cliente eliminado' }}</p>
                 </div>
                 <div>
                     <p class="text-xs kx-muted">Fecha</p>
-                    <p>{{ $pedido->created_at?->format('d/m/Y H:i') }}</p>
+                    <p class="whitespace-nowrap">{{ $pedido->created_at?->format('d/m/Y H:i') }}</p>
                 </div>
-                <div>
+                <div class="min-w-0">
                     <p class="text-xs kx-muted">Pago</p>
-                    <p>{{ ucfirst($pedido->metodo_pago_detalle) }}</p>
-                    @if ($pedido->estado_cobro)
-                        <span @class(['mt-1 inline-block whitespace-nowrap', 'kx-badge-bajo' => str_starts_with($pedido->estado_cobro, 'Por cobrar'), 'kx-badge-ok' => ! str_starts_with($pedido->estado_cobro, 'Por cobrar')])>{{ $pedido->estado_cobro }}</span>
-                    @endif
+                    <p class="flex flex-wrap items-center gap-x-2 gap-y-1">
+                        <span class="whitespace-nowrap">{{ ucfirst($pedido->metodo_pago_detalle) }}</span>
+                        @if ($pedido->estado_cobro)
+                            <span @class(['whitespace-nowrap !px-2 !py-0.5 text-[11px]', 'kx-badge-bajo' => str_starts_with($pedido->estado_cobro, 'Por cobrar'), 'kx-badge-ok' => ! str_starts_with($pedido->estado_cobro, 'Por cobrar')])>{{ $pedido->estado_cobro }}</span>
+                        @endif
+                    </p>
                 </div>
                 <div>
                     <p class="text-xs kx-muted">Total</p>
-                    <p class="font-semibold">S/ {{ number_format($pedido->total, 2) }}</p>
+                    <p class="whitespace-nowrap font-semibold">S/ {{ number_format($pedido->total, 2) }}</p>
                 </div>
-                {{-- Cambio de estado del pedido --}}
-                <form action="{{ route('admin.pedidos.estado', $pedido) }}" method="POST" class="col-span-2 flex items-center gap-2 md:col-span-1">
-                    @csrf
-                    @method('PATCH')
-                    <x-admin.estado-pedido :estado="$pedido->estado" />
-                    <select name="estado" class="kx-input py-2" aria-label="Cambiar estado" onchange="this.form.submit()" @disabled(empty($transiciones[$pedido->estado]))>
-                        @foreach ($estados as $opcion)
-                            <option value="{{ $opcion }}" @selected($pedido->estado === $opcion) @disabled($pedido->estado !== $opcion && ! in_array($opcion, $transiciones[$pedido->estado] ?? [], true))>{{ $opcion }}</option>
-                        @endforeach
-                    </select>
-                </form>
+                {{-- Estado: select si avanza, candado si es final --}}
+                <div class="col-span-2 sm:col-span-1 sm:justify-self-end">
+                    @if (empty($transiciones[$pedido->estado]))
+                        <x-admin.estado-pedido :estado="$pedido->estado" class="gap-1.5" title="Estado final: no admite más cambios">
+                            <i class="fa-solid fa-lock text-[10px] opacity-70" aria-hidden="true"></i>
+                        </x-admin.estado-pedido>
+                    @else
+                        <form action="{{ route('admin.pedidos.estado', $pedido) }}" method="POST">
+                            @csrf
+                            @method('PATCH')
+                            <select name="estado" aria-label="Cambiar estado de {{ $pedido->codigo_orden }}" onchange="this.form.submit()" @class([
+                                'kx-input w-40 py-1.5 font-semibold',
+                                'border-amber-500/40 text-amber-300' => $pedido->estado === 'Pendiente',
+                                'border-indigo-500/40 text-indigo-200' => $pedido->estado !== 'Pendiente',
+                            ])>
+                                <option value="{{ $pedido->estado }}" selected>{{ $pedido->estado }}</option>
+                                @foreach ($transiciones[$pedido->estado] as $opcion)
+                                    <option value="{{ $opcion }}">Pasar a {{ $opcion }}</option>
+                                @endforeach
+                            </select>
+                        </form>
+                    @endif
+                </div>
             </div>
-            <div class="mt-5 border-t border-zinc-800/80 pt-5">
-                <x-admin.seguimiento-pedido :pedido="$pedido" />
-            </div>
-            {{-- Detalle y boleta PDF --}}
-            <div class="mt-4 flex flex-wrap items-start justify-between gap-3 border-t border-zinc-800/80 pt-3">
-                <details class="min-w-0 flex-1">
-                    <summary class="cursor-pointer rounded text-sm kx-muted outline-none hover:text-white focus:outline-none focus-visible:text-white">{{ $pedido->items->sum('cantidad') }} {{ $pedido->items->sum('cantidad') === 1 ? 'zapatilla' : 'zapatillas' }} · {{ $pedido->direccion_envio }}</summary>
-                    <div class="mt-3">@include('admin.pedidos._items')</div>
+            {{-- Fila 2: detalle y boleta PDF --}}
+            <div class="mt-3 flex flex-wrap items-center justify-between gap-3 border-t border-zinc-800/80 pt-3">
+                <details class="group min-w-0 flex-1">
+                    <summary class="flex cursor-pointer list-none items-center gap-2 rounded text-sm kx-muted outline-none hover:text-white focus:outline-none focus-visible:text-white [&::-webkit-details-marker]:hidden">
+                        <i class="fa-solid fa-chevron-right text-[10px] transition group-open:rotate-90" aria-hidden="true"></i>
+                        <span class="truncate">{{ $pedido->items->sum('cantidad') }} {{ $pedido->items->sum('cantidad') === 1 ? 'zapatilla' : 'zapatillas' }} · {{ $pedido->direccion_envio }}</span>
+                    </summary>
+                    <div class="mt-3 max-w-2xl">@include('admin.pedidos._items')</div>
                 </details>
                 <div class="flex shrink-0 items-center gap-2">
-                    <a href="{{ route('pedidos.boleta', $pedido) }}" target="_blank" rel="noopener" class="kx-btn-ghost px-3 py-1.5 text-sm"><i class="fa-regular fa-eye"></i>Ver boleta</a>
-                    <a href="{{ route('pedidos.boleta', ['pedido' => $pedido, 'descargar' => 1]) }}" class="kx-btn-ghost px-3 py-1.5 text-sm" title="Descargar boleta {{ $pedido->codigo_orden }} en PDF"><i class="fa-solid fa-download"></i>Descargar</a>
+                    <a href="{{ route('pedidos.boleta', $pedido) }}" target="_blank" rel="noopener" class="kx-btn-ghost px-3 py-1.5 text-xs"><i class="fa-regular fa-eye"></i>Ver boleta</a>
+                    <a href="{{ route('pedidos.boleta', ['pedido' => $pedido, 'descargar' => 1]) }}" class="kx-btn-ghost px-3 py-1.5 text-xs" title="Descargar boleta {{ $pedido->codigo_orden }} en PDF"><i class="fa-solid fa-download"></i>Descargar</a>
                 </div>
             </div>
         </article>
