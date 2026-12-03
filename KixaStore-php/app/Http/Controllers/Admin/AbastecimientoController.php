@@ -20,7 +20,11 @@ class AbastecimientoController extends Controller
 {
     // Límites de filas e inversión por lote
     private const MAX_FILAS = 30;
+
     private const INVERSION_MAXIMA = 99999999.99;
+
+    // Compra mayorista: media docena por talla
+    private const MINIMO_PARES = 6;
 
     // Lista lotes, KPI y tallas urgentes
     public function index()
@@ -32,8 +36,8 @@ class AbastecimientoController extends Controller
         $kpis = [
             'pendientes' => OrdenAbastecimiento::where('estado', 'Pendiente')->count(),
             'inversion_pendiente' => (float) OrdenAbastecimiento::where('estado', 'Pendiente')->sum('costo_total'),
-            'agotadas'   => ProductoTalla::where('stock', 0)->count(),
-            'criticas'   => ProductoTalla::whereBetween('stock', [1, ProductoTalla::STOCK_CRITICO])->count(),
+            'agotadas' => ProductoTalla::where('stock', 0)->count(),
+            'criticas' => ProductoTalla::whereBetween('stock', [1, ProductoTalla::STOCK_CRITICO])->count(),
         ];
 
         $urgentes = ProductoTalla::with('producto')
@@ -58,17 +62,32 @@ class AbastecimientoController extends Controller
         // Mapa SKU con precio y tallas
         $catalogo = $productos->mapWithKeys(fn ($p) => [$p->sku => [
             'precio' => (float) $p->precio,
+            'marca' => $p->marca_id,
             'critico' => $p->tallas->contains(fn ($t) => $t->stock <= ProductoTalla::STOCK_CRITICO),
             'tallas' => $p->tallas->map(fn ($t) => ['id' => $t->id, 'texto' => $this->textoTalla($t)])->values(),
         ]]);
 
+        // Proveedores con las marcas que distribuyen
+        $proveedores = Proveedor::activos()->with('marcas:id')->orderBy('razon_social')->get();
+
+        $filas = $this->filasIniciales($request, $productos, $catalogo->all());
+
+        // Sugiere proveedor del producto urgente
+        $marcaSugerida = $catalogo[$filas[0]['producto'] ?? '']['marca'] ?? null;
+        $proveedorElegido = (int) $request->old('proveedor_id')
+            ?: $proveedores->first(fn ($p) => $p->marcas->contains('id', $marcaSugerida))?->id
+            ?: $proveedores->first()?->id;
+
         return view('admin.abastecimiento.create', [
-            'proveedores' => Proveedor::activos()->orderBy('razon_social')->get(),
-            'productos'   => $productos,
-            'catalogo'    => $catalogo,
-            'filas'       => $this->filasIniciales($request, $productos, $catalogo->all()),
-            'filaVacia'   => $this->fila(),
-            'codigoLote'  => $this->siguienteCodigo(),
+            'proveedores' => $proveedores,
+            'proveedorElegido' => $proveedorElegido,
+            'marcasPorProveedor' => $proveedores->mapWithKeys(fn ($p) => [$p->id => $p->marcas->pluck('id')]),
+            'minimoPares' => self::MINIMO_PARES,
+            'productos' => $productos,
+            'catalogo' => $catalogo,
+            'filas' => $filas,
+            'filaVacia' => $this->fila(),
+            'codigoLote' => $this->siguienteCodigo(),
             'stockCritico' => ProductoTalla::STOCK_CRITICO,
         ]);
     }
@@ -77,32 +96,39 @@ class AbastecimientoController extends Controller
     public function store(Request $request)
     {
         $datos = $request->validate([
-            'proveedor_id'              => ['required', Rule::exists('proveedores', 'id')->where('activo', true)],
-            'items'                     => ['required', 'array', 'min:1', 'max:' . self::MAX_FILAS],
+            'proveedor_id' => ['required', Rule::exists('proveedores', 'id')->where('activo', true)],
+            'items' => ['required', 'array', 'min:1', 'max:'.self::MAX_FILAS],
             // Talla sin repetir y de producto activo
             'items.*.producto_talla_id' => ['required', 'distinct', Rule::exists('producto_tallas', 'id')
                 ->where(fn ($q) => $q->whereIn('producto_id', Producto::activos()->select('id')))],
-            'items.*.cantidad'          => ['required', 'integer', 'min:1', 'max:10000'],
-            'items.*.costo_unitario'    => ['required', 'numeric', 'min:0.01', 'max:99999.99'],
+            'items.*.cantidad' => ['required', 'integer', 'min:'.self::MINIMO_PARES, 'max:10000'],
+            'items.*.costo_unitario' => ['required', 'numeric', 'min:0.01', 'max:99999.99'],
         ], [
-            'proveedor_id.required'              => 'Selecciona el proveedor del lote.',
-            'proveedor_id.exists'                => 'El proveedor no existe o está inactivo.',
-            'items.required'                     => 'Agrega al menos una talla al lote.',
-            'items.max'                          => 'Un lote admite como máximo ' . self::MAX_FILAS . ' filas.',
+            'proveedor_id.required' => 'Selecciona el proveedor del lote.',
+            'proveedor_id.exists' => 'El proveedor no existe o está inactivo.',
+            'items.required' => 'Agrega al menos una talla al lote.',
+            'items.max' => 'Un lote admite como máximo '.self::MAX_FILAS.' filas.',
             'items.*.producto_talla_id.required' => 'Elige el producto y la talla.',
             'items.*.producto_talla_id.distinct' => 'Esta talla ya está en el lote: suma las cantidades en una sola fila.',
-            'items.*.producto_talla_id.exists'   => 'La talla no pertenece a un producto activo.',
-            'items.*.cantidad.min'               => 'La cantidad mínima es 1.',
-            'items.*.cantidad.max'               => 'La cantidad máxima por fila es 10 000.',
-            'items.*.costo_unitario.min'         => 'El costo debe ser mayor a S/ 0.00.',
+            'items.*.producto_talla_id.exists' => 'La talla no pertenece a un producto activo.',
+            'items.*.cantidad.min' => 'La compra mayorista exige un mínimo de '.self::MINIMO_PARES.' pares por talla.',
+            'items.*.cantidad.max' => 'La cantidad máxima por fila es 10 000.',
+            'items.*.cantidad.integer' => 'La cantidad debe ser un número entero.',
+            'items.*.costo_unitario.min' => 'El costo debe ser mayor a S/ 0.00.',
         ]);
+
+        // Solo marcas que distribuye el proveedor
+        $this->validarMarcaDelProveedor((int) $datos['proveedor_id'], $datos['items']);
+
+        // Bloquea costos que generan pérdida
+        $this->validarCostoMenorAlPrecio($datos['items']);
 
         // Subtotal por fila e inversión total
         $filas = collect($datos['items'])->map(fn ($item) => [
             'producto_talla_id' => (int) $item['producto_talla_id'],
-            'cantidad'          => (int) $item['cantidad'],
-            'costo_unitario'    => round((float) $item['costo_unitario'], 2),
-            'subtotal'          => round((int) $item['cantidad'] * (float) $item['costo_unitario'], 2),
+            'cantidad' => (int) $item['cantidad'],
+            'costo_unitario' => round((float) $item['costo_unitario'], 2),
+            'subtotal' => round((int) $item['cantidad'] * (float) $item['costo_unitario'], 2),
         ])->values();
 
         $inversion = round($filas->sum('subtotal'), 2);
@@ -113,11 +139,11 @@ class AbastecimientoController extends Controller
         // Guarda encabezado y detalles juntos
         $orden = DB::transaction(function () use ($datos, $filas, $inversion, $request) {
             $orden = OrdenAbastecimiento::create([
-                'codigo_lote'  => $this->siguienteCodigo(),
+                'codigo_lote' => $this->siguienteCodigo(),
                 'proveedor_id' => $datos['proveedor_id'],
-                'user_id'      => $request->user()->id,
-                'costo_total'  => $inversion,
-                'estado'       => 'Pendiente',
+                'user_id' => $request->user()->id,
+                'costo_total' => $inversion,
+                'estado' => 'Pendiente',
             ]);
 
             $orden->detalles()->createMany($filas->all());
@@ -126,7 +152,7 @@ class AbastecimientoController extends Controller
         });
 
         return redirect()->route('admin.abastecimiento.index')
-            ->with('exito', "Lote {$orden->codigo_lote} registrado con {$filas->count()} " . ($filas->count() === 1 ? 'talla' : 'tallas') . '.');
+            ->with('exito', "Lote {$orden->codigo_lote} registrado con {$filas->count()} ".($filas->count() === 1 ? 'talla' : 'tallas').'.');
     }
 
     // Suma el stock al confirmar recepción
@@ -200,6 +226,56 @@ class AbastecimientoController extends Controller
         return $request->boolean('descargar') ? $pdf->download($archivo) : $pdf->stream($archivo);
     }
 
+    // Producto de una marca autorizada
+    private function validarMarcaDelProveedor(int $proveedorId, array $items): void
+    {
+        $proveedor = Proveedor::with('marcas:id')->findOrFail($proveedorId);
+        $autorizadas = $proveedor->marcas->pluck('id');
+
+        $tallas = ProductoTalla::with('producto:id,marca_id,marca')
+            ->whereIn('id', array_column($items, 'producto_talla_id'))
+            ->get()
+            ->keyBy('id');
+
+        $errores = [];
+        foreach ($items as $indice => $item) {
+            $producto = $tallas->get((int) $item['producto_talla_id'])?->producto;
+
+            if (! $producto || ! $autorizadas->contains($producto->marca_id)) {
+                $errores["items.$indice.producto_talla_id"] = $proveedor->razon_social.' no distribuye la marca '
+                    .($producto?->marca ?: 'de este producto').'.';
+            }
+        }
+
+        if ($errores !== []) {
+            throw ValidationException::withMessages($errores);
+        }
+    }
+
+    // Costo unitario menor al precio de venta
+    private function validarCostoMenorAlPrecio(array $items): void
+    {
+        $tallas = ProductoTalla::with('producto:id,precio')
+            ->whereIn('id', array_column($items, 'producto_talla_id'))
+            ->get()
+            ->keyBy('id');
+
+        $errores = [];
+        foreach ($items as $indice => $item) {
+            $precio = (float) $tallas->get((int) $item['producto_talla_id'])?->producto->precio;
+            $costo = round((float) $item['costo_unitario'], 2);
+
+            if ($costo >= $precio) {
+                $errores["items.$indice.costo_unitario"] = 'El costo (S/ '.number_format($costo, 2)
+                    .') debe ser menor al precio de venta (S/ '.number_format($precio, 2).') para no generar pérdida.';
+            }
+        }
+
+        if ($errores !== []) {
+            throw ValidationException::withMessages($errores);
+        }
+    }
+
     // Filas iniciales del formulario
     private function filasIniciales(Request $request, Collection $productos, array $catalogo): array
     {
@@ -230,11 +306,11 @@ class AbastecimientoController extends Controller
     private function fila(?string $sku = null, ?int $tallaId = null, $cantidad = null, $costo = null, array $catalogo = []): array
     {
         return [
-            'producto'          => $sku,
+            'producto' => $sku,
             'producto_talla_id' => $tallaId,
-            'cantidad'          => $cantidad,
-            'costo_unitario'    => $costo,
-            'tallas'            => $sku ? ($catalogo[$sku]['tallas'] ?? collect()) : collect(),
+            'cantidad' => $cantidad,
+            'costo_unitario' => $costo,
+            'tallas' => $sku ? ($catalogo[$sku]['tallas'] ?? collect()) : collect(),
         ];
     }
 

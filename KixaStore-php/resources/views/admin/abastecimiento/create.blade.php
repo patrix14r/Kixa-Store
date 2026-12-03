@@ -7,7 +7,7 @@
 <p class="mt-1 text-sm kx-muted">Agrega todas las tallas que llegan en el mismo pedido al proveedor; al confirmar la recepción se suma el stock de todas.</p>
 
 {{-- Formulario del lote de abastecimiento --}}
-<form action="{{ route('admin.abastecimiento.store') }}" method="POST" class="kx-card mt-6 p-6" data-form-lote data-catalogo='@json($catalogo)' @if ($errors->any()) data-lote-modificado @endif>
+<form action="{{ route('admin.abastecimiento.store') }}" method="POST" class="kx-card mt-6 p-6" data-form-lote data-catalogo='@json($catalogo)' data-marcas-proveedor='@json($marcasPorProveedor)' @if ($errors->any()) data-lote-modificado @endif>
     @csrf
     <div class="grid grid-cols-1 gap-5 md:grid-cols-2">
         <div>
@@ -17,11 +17,12 @@
         </div>
         <div>
             <label for="proveedor_id" class="kx-label">Proveedor *</label>
-            <select id="proveedor_id" name="proveedor_id" class="kx-input" required>
+            <select id="proveedor_id" name="proveedor_id" class="kx-input" required data-proveedor-lote>
                 @foreach ($proveedores as $proveedor)
-                    <option value="{{ $proveedor->id }}" @selected((int) old('proveedor_id') === $proveedor->id)>{{ $proveedor->razon_social }}</option>
+                    <option value="{{ $proveedor->id }}" @selected($proveedorElegido === $proveedor->id)>{{ $proveedor->razon_social }}</option>
                 @endforeach
             </select>
+            <p class="mt-1 text-xs kx-muted">Solo se listan las zapatillas de las marcas que distribuye.</p>
             @error('proveedor_id') <p class="kx-error">{{ $message }}</p> @enderror
         </div>
     </div>
@@ -29,7 +30,7 @@
     <div class="mt-8 flex flex-wrap items-center justify-between gap-3">
         <div>
             <h2 class="text-lg font-bold">Tallas del lote</h2>
-            <p class="text-xs kx-muted">Ganancia estimada = (precio de venta actual − costo unitario) × cantidad.</p>
+            <p class="text-xs kx-muted">Compra mayorista: mínimo {{ $minimoPares }} pares por talla. Ganancia estimada = (precio de venta actual − costo unitario) × cantidad.</p>
         </div>
         <div class="flex flex-wrap items-center gap-3">
             {{-- Filtro rápido de productos --}}

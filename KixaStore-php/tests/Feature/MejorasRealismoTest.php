@@ -19,6 +19,7 @@ class MejorasRealismoTest extends TestCase
     use RefreshDatabase;
 
     private User $admin;
+
     private User $cliente;
 
     protected function setUp(): void
@@ -34,7 +35,7 @@ class MejorasRealismoTest extends TestCase
     private function pedidoPrevio(string $estado, float $envio = 0): Pedido
     {
         return Pedido::create([
-            'user_id' => $this->cliente->id, 'codigo_orden' => 'PED-' . strtoupper(substr(md5($estado . microtime()), 0, 6)),
+            'user_id' => $this->cliente->id, 'codigo_orden' => 'PED-'.strtoupper(substr(md5($estado.microtime()), 0, 6)),
             'subtotal' => 84.75, 'igv' => 15.25, 'costo_envio' => $envio, 'total' => 100, 'estado' => $estado,
             'direccion_envio' => 'Av. Lima 123', 'metodo_pago' => 'Contraentrega',
         ]);
@@ -55,10 +56,10 @@ class MejorasRealismoTest extends TestCase
         $this->actingAs($this->cliente)->get(route('checkout'))->assertOk();
 
         return $this->postJson(route('checkout.procesar'), [
-            'token_compra'    => session('checkout_token'),
-            'metodo_pago'     => 'Contraentrega',
+            'token_compra' => session('checkout_token'),
+            'metodo_pago' => 'Contraentrega',
             'direccion_envio' => 'Av. Los Frutales 123, Santa Anita',
-            'items'           => [['id' => $talla->producto->sku, 'talla' => $talla->talla, 'cantidad' => $cantidad]],
+            'items' => [['id' => $talla->producto->sku, 'talla' => $talla->talla, 'cantidad' => $cantidad]],
         ]);
     }
 
@@ -216,8 +217,8 @@ class MejorasRealismoTest extends TestCase
         $talla->update(['stock' => 2]);
 
         $this->get(route('producto.detalle', $talla->producto->sku))->assertOk()
-            ->assertSee('data-ultimas-unidades="' . ProductoTalla::ULTIMAS_UNIDADES . '"', false)
-            ->assertSee('data-talla="' . $talla->talla_etiqueta . '"' . "\n" . '                                data-stock="2"', false)
+            ->assertSee('data-ultimas-unidades="'.ProductoTalla::ULTIMAS_UNIDADES.'"', false)
+            ->assertSee('data-talla="'.$talla->talla_etiqueta.'"'."\n".'                                data-stock="2"', false)
             ->assertSee('id="aviso-escasez"', false)
             ->assertDontSee('Envío gratis en todas tus compras');
     }
@@ -306,31 +307,31 @@ class MejorasRealismoTest extends TestCase
 
         $this->actingAs($this->admin)->post(route('admin.abastecimiento.store'), $this->lote([
             ['producto_talla_id' => $t1->id, 'cantidad' => 10, 'costo_unitario' => 100],
-            ['producto_talla_id' => $t2->id, 'cantidad' => 5, 'costo_unitario' => 120.50],
-            ['producto_talla_id' => $t3->id, 'cantidad' => 3, 'costo_unitario' => 80],
+            ['producto_talla_id' => $t2->id, 'cantidad' => 6, 'costo_unitario' => 120.50],
+            ['producto_talla_id' => $t3->id, 'cantidad' => 6, 'costo_unitario' => 80],
         ]))->assertRedirect(route('admin.abastecimiento.index'))->assertSessionHas('exito');
 
         $orden = OrdenAbastecimiento::with('detalles.talla.producto')->where('codigo_lote', 'LOT-0001')->firstOrFail();
         $this->assertSame('Pendiente', $orden->estado);
         $this->assertCount(3, $orden->detalles);
-        $this->assertEquals(1000 + 602.50 + 240, (float) $orden->costo_total);
-        $this->assertSame(18, $orden->unidades);
-        $this->assertDatabaseHas('detalles_abastecimiento', ['producto_talla_id' => $t2->id, 'cantidad' => 5, 'subtotal' => 602.50]);
+        $this->assertEquals(1000 + 723 + 480, (float) $orden->costo_total);
+        $this->assertSame(22, $orden->unidades);
+        $this->assertDatabaseHas('detalles_abastecimiento', ['producto_talla_id' => $t2->id, 'cantidad' => 6, 'subtotal' => 723.00]);
 
         // Ganancia estimada = (precio de venta actual - costo) × cantidad, sumada en todo el lote.
-        $ganancia = round(((float) $producto->precio - 100) * 10 + ((float) $producto->precio - 120.50) * 5 + ((float) $otro->precio - 80) * 3, 2);
+        $ganancia = round(((float) $producto->precio - 100) * 10 + ((float) $producto->precio - 120.50) * 6 + ((float) $otro->precio - 80) * 6, 2);
         $this->assertEquals($ganancia, $orden->ganancia_estimada);
         $this->actingAs($this->admin)->get(route('admin.abastecimiento.index'))->assertOk()
-            ->assertSee('S/ ' . number_format(1842.50, 2))
-            ->assertSee('S/ ' . number_format($ganancia, 2))
+            ->assertSee('S/ '.number_format(2203, 2))
+            ->assertSee('S/ '.number_format($ganancia, 2))
             ->assertSee('Confirmar recepción')
             ->assertSee($otro->nombre);
 
         // Confirmar recepción suma el stock de las 3 tallas una sola vez.
         $this->actingAs($this->admin)->patch(route('admin.abastecimiento.recibir', $orden))->assertSessionHas('exito');
         $this->assertSame($stock[$t1->id] + 10, $t1->fresh()->stock);
-        $this->assertSame($stock[$t2->id] + 5, $t2->fresh()->stock);
-        $this->assertSame($stock[$t3->id] + 3, $t3->fresh()->stock);
+        $this->assertSame($stock[$t2->id] + 6, $t2->fresh()->stock);
+        $this->assertSame($stock[$t3->id] + 6, $t3->fresh()->stock);
         $this->assertSame('Recibido', $orden->fresh()->estado);
 
         $this->actingAs($this->admin)->patch(route('admin.abastecimiento.recibir', $orden))->assertSessionHas('error');
@@ -355,10 +356,11 @@ class MejorasRealismoTest extends TestCase
         $this->actingAs($this->admin)->post(route('admin.abastecimiento.store'), $this->lote([$fila]))
             ->assertSessionHasErrors('items.0.producto_talla_id');
 
-        // Inversión que desbordaría decimal(10,2): 10 000 pares × S/ 99 999.99.
+        // Inversión que desbordaría decimal(10,2): 10 000 pares × S/ 99 999.98 (costo bajo el precio máximo).
         $otra = ProductoTalla::whereHas('producto', fn ($q) => $q->where('activo', true))->firstOrFail();
+        $otra->producto->update(['precio' => 99999.99]);
         $this->actingAs($this->admin)->post(route('admin.abastecimiento.store'), $this->lote([
-            ['producto_talla_id' => $otra->id, 'cantidad' => 10000, 'costo_unitario' => 99999.99],
+            ['producto_talla_id' => $otra->id, 'cantidad' => 10000, 'costo_unitario' => 99999.98],
         ]))->assertSessionHasErrors('items');
 
         $this->assertDatabaseCount('ordenes_abastecimiento', 0);
@@ -372,7 +374,7 @@ class MejorasRealismoTest extends TestCase
 
         $this->actingAs($this->admin)->get(route('admin.abastecimiento.create'))->assertOk()
             ->assertDontSee('Selecciona un proveedor')
-            ->assertDontSee('value="' . $inactivo->sku . '"', false)
+            ->assertDontSee('value="'.$inactivo->sku.'"', false)
             ->assertSee('Agregar fila')
             ->assertSee('Filtrar por marca, modelo o SKU...')
             ->assertSee('data-filtro-productos', false)
@@ -386,7 +388,7 @@ class MejorasRealismoTest extends TestCase
     {
         $talla = ProductoTalla::first();
         $this->actingAs($this->admin)->post(route('admin.abastecimiento.store'), $this->lote([
-            ['producto_talla_id' => $talla->id, 'cantidad' => 4, 'costo_unitario' => 30],
+            ['producto_talla_id' => $talla->id, 'cantidad' => 6, 'costo_unitario' => 30],
         ]));
 
         OrdenAbastecimiento::firstOrFail()->delete();

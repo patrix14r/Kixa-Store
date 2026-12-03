@@ -2,12 +2,12 @@
 
 namespace App\Models;
 
-use App\Models\Producto;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Scope;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 // Modelo de marcas (fabricantes)
@@ -15,6 +15,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 class Marca extends Model
 {
     protected $table = 'marcas';
+
     protected $fillable = ['nombre', 'slug', 'logo', 'activo'];
 
     // Convierte activo a booleano
@@ -46,5 +47,11 @@ class Marca extends Model
     public function productos(): HasMany
     {
         return $this->hasMany(Producto::class, 'marca_id');
+    }
+
+    // Proveedores autorizados de la marca
+    public function proveedores(): BelongsToMany
+    {
+        return $this->belongsToMany(Proveedor::class, 'marca_proveedor')->withTimestamps();
     }
 }

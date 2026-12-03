@@ -40,16 +40,17 @@ class Pedido extends Model
 
     // Regla de envío: costo y mínimo gratis
     public const COSTO_ENVIO = 15.00;
+
     public const ENVIO_GRATIS_DESDE = 200.00;
 
     // Montos con 2 decimales
     protected function casts(): array
     {
         return [
-            'subtotal'    => 'decimal:2',
-            'igv'         => 'decimal:2',
+            'subtotal' => 'decimal:2',
+            'igv' => 'decimal:2',
             'costo_envio' => 'decimal:2',
-            'total'       => 'decimal:2',
+            'total' => 'decimal:2',
         ];
     }
 
@@ -62,8 +63,8 @@ class Pedido extends Model
     // Texto de la regla de envío
     public static function textoReglaEnvio(): string
     {
-        return 'El envío es gratis en tu primera compra o cuando tus productos suman S/ ' . number_format(self::ENVIO_GRATIS_DESDE, 2)
-            . ' o más; en los demás casos cuesta S/ ' . number_format(self::COSTO_ENVIO, 2) . '.';
+        return 'El envío es gratis en tu primera compra o cuando tus productos suman S/ '.number_format(self::ENVIO_GRATIS_DESDE, 2)
+            .' o más; en los demás casos cuesta S/ '.number_format(self::COSTO_ENVIO, 2).'.';
     }
 
     // Usa el código de orden en la URL
@@ -72,17 +73,17 @@ class Pedido extends Model
         return 'codigo_orden';
     }
 
-    public const PASOS =['Confirmado', 'En preparación', 'En camino', 'Entregado'];
+    public const PASOS = ['Confirmado', 'En preparación', 'En camino', 'Entregado'];
 
     // Paso de la barra de seguimiento
     protected function pasoSeguimiento(): Attribute
     {
         return Attribute::get(fn () => match ($this->estado) {
             'Pendiente' => 1,
-            'Pagado'    => 2,
-            'Enviado'   => 3,
+            'Pagado' => 2,
+            'Enviado' => 3,
             'Entregado' => 4,
-            default     => 0,
+            default => 0,
         });
     }
 
@@ -99,27 +100,9 @@ class Pedido extends Model
     {
         return Attribute::get(fn () => $this->metodo_pago !== 'Contraentrega' ? null : match ($this->estado) {
             'Pendiente', 'Enviado' => 'Por cobrar al entregar',
-            'Pagado'               => 'Cobrado en efectivo',
-            'Entregado'            => 'Cobrado al entregar',
-            default                => null,
-        });
-    }
-
-    // Mensaje amigable para el cliente
-    protected function mensajeEstado(): Attribute
-    {
-        return Attribute::get(function () {
-            $efectivo = $this->metodo_pago === 'Contraentrega' && in_array($this->estado, ['Pendiente', 'Enviado'], true)
-                ? ' Recuerda tener S/ ' . number_format((float) $this->total, 2) . ' en efectivo al recibirlo.'
-                : '';
-
-            return match ($this->estado) {
-                'Pendiente' => ['tono' => 'aviso', 'texto' => 'Recibimos tu pedido y lo estamos preparando.' . $efectivo],
-                'Pagado'    => ['tono' => 'info', 'texto' => 'Pago confirmado: estamos preparando tu pedido.'],
-                'Enviado'   => ['tono' => 'info', 'texto' => 'Tu pedido está en camino.' . $efectivo],
-                'Entregado' => ['tono' => 'exito', 'texto' => 'Tu pedido ha sido entregado. ¡Gracias por comprar en Kixa!'],
-                default     => ['tono' => 'error', 'texto' => 'Este pedido fue cancelado y no seguirá avanzando.'],
-            };
+            'Pagado' => 'Cobrado en efectivo',
+            'Entregado' => 'Cobrado al entregar',
+            default => null,
         });
     }
 

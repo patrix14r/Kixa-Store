@@ -13,8 +13,8 @@ class DatabaseSeeder extends Seeder
             RolSeeder::class,
             UserSeeder::class,
             CategoriaSeeder::class,
-            ProveedorSeeder::class,
             MarcaSeeder::class,
+            ProveedorSeeder::class,
             ProductoSeeder::class,
         ]);
 

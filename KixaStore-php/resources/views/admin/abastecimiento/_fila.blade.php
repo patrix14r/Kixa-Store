@@ -19,12 +19,13 @@
         <p class="kx-error hidden" data-aviso-duplicado role="alert">Esta talla ya está en otra fila del lote: suma las cantidades ahí.</p>
     </td>
     <td class="kx-td w-28">
-        <input type="number" name="items[{{ $indice }}][cantidad]" value="{{ $fila['cantidad'] }}" class="kx-input" required min="1" max="10000" placeholder="0" data-cantidad aria-label="Cantidad">
+        <input type="number" name="items[{{ $indice }}][cantidad]" value="{{ $fila['cantidad'] }}" class="kx-input" required min="{{ $minimoPares }}" max="10000" placeholder="{{ $minimoPares }}" data-cantidad aria-label="Cantidad">
         @error("items.$indice.cantidad") <p class="kx-error">{{ $message }}</p> @enderror
     </td>
     <td class="kx-td w-32">
         <input type="number" name="items[{{ $indice }}][costo_unitario]" value="{{ $fila['costo_unitario'] }}" class="kx-input" required min="0.01" max="99999.99" step="0.01" placeholder="0.00" data-costo aria-label="Costo unitario">
         @error("items.$indice.costo_unitario") <p class="kx-error">{{ $message }}</p> @enderror
+        <p class="kx-error hidden" data-aviso-perdida role="alert">Debe ser menor al precio de venta.</p>
     </td>
     <td class="kx-td whitespace-nowrap pt-5 kx-muted" data-precio-venta>—</td>
     <td class="kx-td whitespace-nowrap pt-5" data-subtotal>S/ 0.00</td>

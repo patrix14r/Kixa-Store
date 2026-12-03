@@ -23,6 +23,7 @@ class ExposicionFinalTest extends TestCase
     use RefreshDatabase;
 
     private User $admin;
+
     private User $cliente;
 
     protected function setUp(): void
@@ -188,13 +189,13 @@ class ExposicionFinalTest extends TestCase
 
         // 13 dígitos válidos por Luhn
         $this->postJson(route('checkout.procesar'), [
-            'metodo_pago'         => 'Tarjeta',
-            'tarjeta_numero'      => '4222222222222',
-            'tarjeta_titular'     => 'Cliente Kixa',
+            'metodo_pago' => 'Tarjeta',
+            'tarjeta_numero' => '4222222222222',
+            'tarjeta_titular' => 'Cliente Kixa',
             'tarjeta_vencimiento' => now()->addYear()->format('m/y'),
-            'tarjeta_cvv'         => '123',
-            'token_compra'        => session('checkout_token'),
-            'items'               => [['id' => $talla->producto->sku, 'talla' => $talla->talla, 'cantidad' => 1]],
+            'tarjeta_cvv' => '123',
+            'token_compra' => session('checkout_token'),
+            'items' => [['id' => $talla->producto->sku, 'talla' => $talla->talla, 'cantidad' => 1]],
         ])->assertStatus(422)->assertJsonValidationErrors(['tarjeta_numero' => 'El número de tarjeta debe tener 16 dígitos.']);
 
         $this->assertSame(0, Pedido::count());
@@ -220,22 +221,24 @@ class ExposicionFinalTest extends TestCase
         $this->assertSame('Cobrado al entregar', $pendiente->fresh()->estado_cobro);
     }
 
-    public function test_perfil_muestra_mensaje_amigable_segun_estado(): void
+    public function test_perfil_muestra_estado_como_etiqueta_sin_banner(): void
     {
         $this->seed(PedidoSeeder::class);
 
-        // Cliente con un entregado y uno en camino
+        // Etiquetas de estado sin banner duplicado
         $this->actingAs($this->cliente)->get(route('perfil', 'pedidos'))
             ->assertOk()
-            ->assertSee('Tu pedido ha sido entregado')
-            ->assertSee('Tu pedido está en camino');
+            ->assertSee('Entregado')
+            ->assertSee('Enviado')
+            ->assertDontSee('Tu pedido ha sido entregado')
+            ->assertDontSee('Tu pedido está en camino');
 
-        // Contraentrega pendiente avisa el pago en efectivo
+        // Contraentrega conserva su etiqueta discreta
         $junior = User::where('email', 'junior@kixa.com')->first();
         $this->actingAs($junior)->get(route('perfil', 'pedidos'))
             ->assertOk()
             ->assertSee('Por cobrar al entregar')
-            ->assertSee('en efectivo al recibirlo');
+            ->assertDontSee('en efectivo al recibirlo');
     }
 
     // ---------- 3. Abastecimiento ----------
@@ -247,7 +250,7 @@ class ExposicionFinalTest extends TestCase
             ->assertSee('data-form-lote', false)
             ->assertSee('id="kx-confirmar"', false)
             ->assertSee('¿El modelo aún no existe en catálogo?')
-            ->assertSee('href="' . route('admin.productos.create') . '" target="_blank"', false);
+            ->assertSee('href="'.route('admin.productos.create').'" target="_blank"', false);
     }
 
     public function test_recibir_y_cancelar_lote_piden_confirmacion(): void
@@ -353,11 +356,11 @@ class ExposicionFinalTest extends TestCase
     {
         return array_merge([
             'categoria_id' => Categoria::where('slug', 'deporte')->value('id'),
-            'marca_id'     => Marca::where('slug', 'nike')->value('id'),
-            'nombre'       => 'Modelo Demo Tenis',
-            'precio'       => 199.90,
-            'activo'       => 1,
-            'tallas'       => [['talla' => 40, 'stock' => 0]],
+            'marca_id' => Marca::where('slug', 'nike')->value('id'),
+            'nombre' => 'Modelo Demo Tenis',
+            'precio' => 199.90,
+            'activo' => 1,
+            'tallas' => [['talla' => 40, 'stock' => 0]],
         ], $extra);
     }
 }

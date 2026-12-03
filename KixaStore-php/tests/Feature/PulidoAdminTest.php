@@ -82,7 +82,7 @@ class PulidoAdminTest extends TestCase
 
         // Solo un select: el del pedido que aún puede avanzar
         $this->assertSame(1, substr_count($html, 'name="estado" aria-label="Cambiar estado'));
-        $this->assertStringContainsString('aria-label="Cambiar estado de ' . $pendiente->codigo_orden . '"', $html);
+        $this->assertStringContainsString('aria-label="Cambiar estado de '.$pendiente->codigo_orden.'"', $html);
         $this->assertStringContainsString('<option value="Enviado">Pasar a Enviado</option>', $html);
 
         // El estado final se muestra bloqueado con candado
@@ -120,8 +120,8 @@ class PulidoAdminTest extends TestCase
         $this->actingAs($this->admin)->post(route('admin.abastecimiento.store'), [
             'proveedor_id' => $proveedor,
             'items' => [
-                ['producto_talla_id' => $producto->tallas[0]->id, 'cantidad' => 3, 'costo_unitario' => 50],
-                ['producto_talla_id' => $producto->tallas[1]->id, 'cantidad' => 2, 'costo_unitario' => 50],
+                ['producto_talla_id' => $producto->tallas[0]->id, 'cantidad' => 6, 'costo_unitario' => 50],
+                ['producto_talla_id' => $producto->tallas[1]->id, 'cantidad' => 6, 'costo_unitario' => 50],
             ],
         ])->assertRedirect(route('admin.abastecimiento.index'));
 
@@ -129,8 +129,8 @@ class PulidoAdminTest extends TestCase
         $this->actingAs($this->admin)->post(route('admin.abastecimiento.store'), [
             'proveedor_id' => $proveedor,
             'items' => [
-                ['producto_talla_id' => $producto->tallas[0]->id, 'cantidad' => 1, 'costo_unitario' => 50],
-                ['producto_talla_id' => $otro->tallas[0]->id, 'cantidad' => 1, 'costo_unitario' => 50],
+                ['producto_talla_id' => $producto->tallas[0]->id, 'cantidad' => 6, 'costo_unitario' => 50],
+                ['producto_talla_id' => $otro->tallas[0]->id, 'cantidad' => 6, 'costo_unitario' => 50],
             ],
         ]);
 
@@ -153,7 +153,7 @@ class PulidoAdminTest extends TestCase
         $respuesta = $this->actingAs($this->admin)->get(route('admin.abastecimiento.create'))
             ->assertOk()
             ->assertSee('data-filtro-critico', false)
-            ->assertSee('Solo stock crítico (≤ ' . ProductoTalla::STOCK_CRITICO . ')');
+            ->assertSee('Solo stock crítico (≤ '.ProductoTalla::STOCK_CRITICO.')');
         $this->assertFalse($respuesta->viewData('catalogo')[$producto->sku]['critico']);
 
         // Una talla en el límite crítico activa la marca

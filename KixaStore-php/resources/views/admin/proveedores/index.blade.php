@@ -29,6 +29,7 @@
                 <th class="kx-th">Contacto</th>
                 <th class="kx-th">Teléfono</th>
                 <th class="kx-th">Correo</th>
+                <th class="kx-th">Marcas</th>
                 <th class="kx-th">Productos</th>
                 <th class="kx-th">Estado</th>
                 <th class="kx-th text-right">Acciones</th>
@@ -42,6 +43,15 @@
                     <td class="kx-td kx-muted">{{ $proveedor->contacto_nombre ?: '—' }}</td>
                     <td class="kx-td kx-muted">{{ $proveedor->telefono ?: '—' }}</td>
                     <td class="kx-td max-w-xs truncate kx-muted">{{ $proveedor->correo ?: '—' }}</td>
+                    <td class="kx-td">
+                        <div class="flex max-w-[220px] flex-wrap gap-1">
+                            @forelse ($proveedor->marcas as $marca)
+                                <span class="rounded-md border border-zinc-800 bg-zinc-900 px-1.5 py-0.5 text-[11px] font-medium text-zinc-300">{{ $marca->nombre }}</span>
+                            @empty
+                                <span class="kx-muted">—</span>
+                            @endforelse
+                        </div>
+                    </td>
                     <td class="kx-td"><span class="kx-badge-neutro">{{ $proveedor->productos_count }}</span></td>
                     <td class="kx-td">
                         <span class="{{ $proveedor->activo ? 'kx-badge-ok' : 'kx-badge-agotado' }}">{{ $proveedor->activo ? 'Activo' : 'Inactivo' }}</span>
@@ -60,7 +70,7 @@
                     </td>
                 </tr>
             @empty
-                <tr><td colspan="8" class="kx-td py-8 text-center kx-muted">No hay proveedores que coincidan.</td></tr>
+                <tr><td colspan="9" class="kx-td py-8 text-center kx-muted">No hay proveedores que coincidan.</td></tr>
             @endforelse
         </tbody>
     </table>

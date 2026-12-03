@@ -11,7 +11,10 @@ use App\Models\ProductoTalla;
 use App\Models\Proveedor;
 use App\Models\User;
 use Database\Seeders\DatabaseSeeder;
+use Database\Seeders\UserSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Hash;
 use Tests\TestCase;
 
 class AdminCrudTest extends TestCase
@@ -19,6 +22,7 @@ class AdminCrudTest extends TestCase
     use RefreshDatabase;
 
     private User $admin;
+
     private User $cliente;
 
     protected function setUp(): void
@@ -234,9 +238,9 @@ class AdminCrudTest extends TestCase
             ->get(route('admin.abastecimiento.create', ['producto' => $talla->producto->sku, 'talla' => $talla->talla]))
             ->assertOk()
             // Selects encadenados: el producto (por SKU) y su talla llegan preseleccionados.
-            ->assertSee('value="' . $talla->producto->sku . '" selected', false)
-            ->assertSee('value="' . $talla->id . '" selected', false)
-            ->assertSee('Talla ' . $talla->talla_etiqueta . ' — Stock: ' . $talla->stock);
+            ->assertSee('value="'.$talla->producto->sku.'" selected', false)
+            ->assertSee('value="'.$talla->id.'" selected', false)
+            ->assertSee('Talla '.$talla->talla_etiqueta.' — Stock: '.$talla->stock);
     }
 
     public function test_abastecimiento_create_solo_lista_tallas_del_producto_elegido(): void
@@ -247,7 +251,7 @@ class AdminCrudTest extends TestCase
         $respuesta = $this->actingAs($this->admin)->get(route('admin.abastecimiento.create', ['producto' => $producto->sku]));
         $respuesta->assertOk()
             ->assertSee('data-producto-abastecimiento', false)
-            ->assertDontSee('<option value="' . $otraTalla->id . '"', false);
+            ->assertDontSee('<option value="'.$otraTalla->id.'"', false);
         // La primera fila del lote llega con el producto elegido y solo sus tallas.
         $this->assertCount($producto->tallas->count(), $respuesta->viewData('filas')[0]['tallas']);
 
@@ -314,6 +318,7 @@ class AdminCrudTest extends TestCase
             'correo' => 'ventas@andinos.pe',
             'direccion' => 'Av. Lima 123',
             'activo' => 1,
+            'marcas' => Marca::where('nombre', 'Nike')->pluck('id')->all(),
         ], $extra);
     }
 
@@ -330,11 +335,11 @@ class AdminCrudTest extends TestCase
 
     public function test_buscador_de_proveedores_filtra_por_razon_social_y_ruc(): void
     {
-        $this->actingAs($this->admin)->get(route('admin.proveedores.index', ['buscar' => 'Deportiva']))
-            ->assertOk()->assertSee('Distribuidora Deportiva Perú')->assertDontSee('Distribuidora Andina');
+        $this->actingAs($this->admin)->get(route('admin.proveedores.index', ['buscar' => 'Equinox']))
+            ->assertOk()->assertSee('Equinox International')->assertDontSee('Komax Perú');
 
-        $this->actingAs($this->admin)->get(route('admin.proveedores.index', ['buscar' => '20345678914']))
-            ->assertOk()->assertSee('Distribuidora Andina')->assertDontSee('Distribuidora Deportiva');
+        $this->actingAs($this->admin)->get(route('admin.proveedores.index', ['buscar' => '20100123453']))
+            ->assertOk()->assertSee('Komax Perú')->assertDontSee('Equinox International');
     }
 
     public function test_admin_crea_proveedor(): void
@@ -374,6 +379,37 @@ class AdminCrudTest extends TestCase
         ]))->assertRedirect(route('admin.proveedores.index'));
 
         $this->assertDatabaseHas('proveedores', ['ruc' => $proveedor->ruc, 'razon_social' => 'Nombre Nuevo S.A.C.']);
+    }
+
+    public function test_proveedor_sincroniza_sus_marcas_con_sync(): void
+    {
+        [$nike, $adidas, $puma] = [Marca::where('nombre', 'Nike')->first(), Marca::where('nombre', 'Adidas')->first(), Marca::where('nombre', 'Puma')->first()];
+
+        // Crea con dos marcas
+        $this->actingAs($this->admin)->post(route('admin.proveedores.store'), $this->datosProveedor(['marcas' => [$nike->id, $adidas->id]]))
+            ->assertRedirect(route('admin.proveedores.index'));
+        $proveedor = Proveedor::where('ruc', '20999888777')->firstOrFail();
+        $this->assertEqualsCanonicalizing([$nike->id, $adidas->id], $proveedor->marcas()->pluck('marcas.id')->all());
+
+        // sync() reemplaza las marcas al editar
+        $this->actingAs($this->admin)->put(route('admin.proveedores.update', $proveedor), $this->datosProveedor(['marcas' => [$puma->id]]))
+            ->assertRedirect(route('admin.proveedores.index'));
+        $this->assertSame([$puma->id], $proveedor->marcas()->pluck('marcas.id')->all());
+        $this->assertTrue($puma->proveedores()->whereKey($proveedor->id)->exists());
+
+        // Badges en el listado y mínimo una marca
+        $this->actingAs($this->admin)->get(route('admin.proveedores.index'))->assertOk()->assertSee('Puma');
+        $this->actingAs($this->admin)->put(route('admin.proveedores.update', $proveedor), $this->datosProveedor(['marcas' => []]))
+            ->assertSessionHasErrors(['marcas' => 'Elige al menos una marca que distribuya el proveedor.']);
+    }
+
+    public function test_seeder_asigna_proveedor_a_todas_las_marcas(): void
+    {
+        Marca::withCount('proveedores')->get()->each(fn ($marca) => $this->assertGreaterThanOrEqual(1, $marca->proveedores_count, $marca->nombre));
+
+        foreach (['Nike', 'Jordan', 'Adidas'] as $nombre) {
+            $this->assertSame(2, Marca::where('nombre', $nombre)->first()->proveedores()->count());
+        }
     }
 
     public function test_admin_activa_y_desactiva_proveedor_sin_borrarlo(): void
@@ -498,7 +534,8 @@ class AdminCrudTest extends TestCase
     private function datosOrden(ProductoTalla $talla, array $fila = [], array $extra = []): array
     {
         return array_merge([
-            'proveedor_id' => Proveedor::activos()->first()->id,
+            // Proveedor que distribuye la marca de la talla
+            'proveedor_id' => Proveedor::activos()->whereHas('marcas', fn ($q) => $q->whereKey($talla->producto->marca_id))->first()->id,
             'items' => [array_merge(['producto_talla_id' => $talla->id, 'cantidad' => 10, 'costo_unitario' => 55.50], $fila)],
         ], $extra);
     }
@@ -510,12 +547,12 @@ class AdminCrudTest extends TestCase
         $this->actingAs($this->admin)->get(route('admin.abastecimiento.create'))->assertOk()->assertSee('LOT-0001');
         $this->actingAs($this->admin)->post(route('admin.abastecimiento.store'), $this->datosOrden($talla))
             ->assertRedirect(route('admin.abastecimiento.index'));
-        $this->actingAs($this->admin)->post(route('admin.abastecimiento.store'), $this->datosOrden($talla, ['cantidad' => 2, 'costo_unitario' => 10]));
+        $this->actingAs($this->admin)->post(route('admin.abastecimiento.store'), $this->datosOrden($talla, ['cantidad' => 6, 'costo_unitario' => 10]));
 
         $this->assertDatabaseHas('ordenes_abastecimiento', [
             'codigo_lote' => 'LOT-0001', 'estado' => 'Pendiente', 'costo_total' => 555.00, 'user_id' => $this->admin->id,
         ]);
-        $this->assertDatabaseHas('ordenes_abastecimiento', ['codigo_lote' => 'LOT-0002', 'costo_total' => 20.00]);
+        $this->assertDatabaseHas('ordenes_abastecimiento', ['codigo_lote' => 'LOT-0002', 'costo_total' => 60.00]);
 
         $this->actingAs($this->admin)->get(route('admin.abastecimiento.index'))
             ->assertOk()->assertSee('LOT-0001')->assertSee($talla->producto->nombre);
@@ -532,6 +569,79 @@ class AdminCrudTest extends TestCase
         $this->actingAs($this->admin)->post(route('admin.abastecimiento.store'), $this->datosOrden($talla, ['cantidad' => 0]))
             ->assertSessionHasErrors('items.0.cantidad');
         $this->assertDatabaseCount('ordenes_abastecimiento', 0);
+    }
+
+    public function test_abastecimiento_rechaza_costo_igual_o_mayor_al_precio_de_venta(): void
+    {
+        $talla = ProductoTalla::first();
+        $precio = (float) $talla->producto->precio;
+        $mensaje = 'El costo (S/ '.number_format($precio, 2).') debe ser menor al precio de venta (S/ '.number_format($precio, 2).') para no generar pérdida.';
+
+        // Costo igual al precio: ganancia cero
+        $this->actingAs($this->admin)->post(route('admin.abastecimiento.store'), $this->datosOrden($talla, ['costo_unitario' => $precio]))
+            ->assertSessionHasErrors(['items.0.costo_unitario' => $mensaje]);
+        // Costo mayor al precio: pérdida
+        $this->actingAs($this->admin)->post(route('admin.abastecimiento.store'), $this->datosOrden($talla, ['costo_unitario' => $precio + 1]))
+            ->assertSessionHasErrors('items.0.costo_unitario');
+        $this->assertDatabaseCount('ordenes_abastecimiento', 0);
+
+        // Un céntimo por debajo sí se acepta
+        $this->actingAs($this->admin)->post(route('admin.abastecimiento.store'), $this->datosOrden($talla, ['costo_unitario' => $precio - 0.01]))
+            ->assertSessionHasNoErrors()->assertRedirect(route('admin.abastecimiento.index'));
+        $this->assertDatabaseCount('ordenes_abastecimiento', 1);
+    }
+
+    public function test_abastecimiento_rechaza_cantidad_y_costo_negativos_o_decimales(): void
+    {
+        $talla = ProductoTalla::first();
+
+        foreach ([['cantidad' => -5], ['cantidad' => 2.5]] as $fila) {
+            $this->actingAs($this->admin)->post(route('admin.abastecimiento.store'), $this->datosOrden($talla, $fila))
+                ->assertSessionHasErrors('items.0.cantidad');
+        }
+        foreach ([['costo_unitario' => -10], ['costo_unitario' => 0]] as $fila) {
+            $this->actingAs($this->admin)->post(route('admin.abastecimiento.store'), $this->datosOrden($talla, $fila))
+                ->assertSessionHasErrors('items.0.costo_unitario');
+        }
+        $this->assertDatabaseCount('ordenes_abastecimiento', 0);
+    }
+
+    public function test_abastecimiento_exige_minimo_mayorista_de_6_pares(): void
+    {
+        $talla = ProductoTalla::first();
+
+        $this->actingAs($this->admin)->post(route('admin.abastecimiento.store'), $this->datosOrden($talla, ['cantidad' => 5]))
+            ->assertSessionHasErrors(['items.0.cantidad' => 'La compra mayorista exige un mínimo de 6 pares por talla.']);
+        $this->assertDatabaseCount('ordenes_abastecimiento', 0);
+
+        $this->actingAs($this->admin)->post(route('admin.abastecimiento.store'), $this->datosOrden($talla, ['cantidad' => 6]))
+            ->assertSessionHasNoErrors();
+        $this->assertDatabaseCount('ordenes_abastecimiento', 1);
+    }
+
+    public function test_abastecimiento_rechaza_marca_no_distribuida_por_el_proveedor(): void
+    {
+        // Talla Adidas pedida a Equinox (Nike/Jordan)
+        $talla = ProductoTalla::whereHas('producto', fn ($q) => $q->where('marca', 'Adidas'))->firstOrFail();
+        $equinox = Proveedor::where('razon_social', 'Equinox International S.A.C.')->firstOrFail();
+
+        $this->actingAs($this->admin)->post(route('admin.abastecimiento.store'), $this->datosOrden($talla, [], ['proveedor_id' => $equinox->id]))
+            ->assertSessionHasErrors(['items.0.producto_talla_id' => 'Equinox International S.A.C. no distribuye la marca Adidas.']);
+        $this->assertDatabaseCount('ordenes_abastecimiento', 0);
+
+        // El formulario envía el mapa proveedor → marcas
+        $this->actingAs($this->admin)->get(route('admin.abastecimiento.create'))->assertOk()
+            ->assertSee('data-marcas-proveedor', false)
+            ->assertSee('data-proveedor-lote', false);
+    }
+
+    public function test_formulario_de_lote_bloquea_negativos_y_avisa_perdida(): void
+    {
+        $this->actingAs($this->admin)->get(route('admin.abastecimiento.create'))
+            ->assertOk()
+            ->assertSee('min="6"', false)
+            ->assertSee('min="0.01"', false)
+            ->assertSee('data-aviso-perdida', false);
     }
 
     public function test_recibir_orden_suma_el_stock_real_una_sola_vez(): void
@@ -589,7 +699,7 @@ class AdminCrudTest extends TestCase
 
         $marcas = $respuesta->viewData('productosPorMarca');
         $this->assertTrue($marcas->contains('marca', 'Nike'));
-        $this->assertSame(\App\Models\Producto::where('marca', 'Jordan')->count(), $marcas->firstWhere('marca', 'Jordan')['cantidad']);
+        $this->assertSame(Producto::where('marca', 'Jordan')->count(), $marcas->firstWhere('marca', 'Jordan')['cantidad']);
         $this->assertCount(30, $respuesta->viewData('grafico'));
     }
 
@@ -602,7 +712,7 @@ class AdminCrudTest extends TestCase
 
     public function test_user_seeder_separa_administradores_y_clientes_y_es_idempotente(): void
     {
-        $this->seed(\Database\Seeders\UserSeeder::class); // segunda corrida: no debe duplicar
+        $this->seed(UserSeeder::class); // segunda corrida: no debe duplicar
 
         $this->assertSame(6, User::count());
         foreach (['admin@kixa.com', 'chambergo@kixa.com'] as $email) {
@@ -611,7 +721,7 @@ class AdminCrudTest extends TestCase
         foreach (['cliente@kixa.com', 'junior@kixa.com', 'victor@kixa.com', 'maria@kixa.com'] as $email) {
             $this->assertTrue(User::where('email', $email)->first()->hasRole('cliente'));
         }
-        $this->assertTrue(\Illuminate\Support\Facades\Hash::check('admin123', $this->admin->password));
+        $this->assertTrue(Hash::check('admin123', $this->admin->password));
     }
 
     public function test_crear_producto_con_galeria_y_aviso_con_enlaces(): void
@@ -625,8 +735,8 @@ class AdminCrudTest extends TestCase
             'imagen' => 'images/products/hombre/h1.jpg',
             'activo' => '1',
             'galeria_archivos' => [
-                \Illuminate\Http\UploadedFile::fake()->image('lado.jpg'),
-                \Illuminate\Http\UploadedFile::fake()->image('suela.jpg'),
+                UploadedFile::fake()->image('lado.jpg'),
+                UploadedFile::fake()->image('suela.jpg'),
             ],
             'tallas' => [['talla' => 40, 'stock' => 3]],
         ]);
@@ -651,8 +761,8 @@ class AdminCrudTest extends TestCase
         $this->actingAs($this->admin)->get(route('admin.productos.edit', $producto))
             ->assertOk()
             ->assertSee('id="galeria-miniaturas"', false)
-            ->assertSee('value="' . $producto->galeria_imagenes[0] . '"', false)
-            ->assertSee('value="' . $producto->galeria_imagenes[1] . '"', false);
+            ->assertSee('value="'.$producto->galeria_imagenes[0].'"', false)
+            ->assertSee('value="'.$producto->galeria_imagenes[1].'"', false);
 
         foreach ($producto->galeria_imagenes as $ruta) {
             @unlink(public_path($ruta));

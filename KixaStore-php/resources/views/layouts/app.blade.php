@@ -8,7 +8,7 @@
     <title>@yield('titulo', 'KixaStore')</title>
 
     <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="icon" type="image/png" href="{{ asset('images/ui/favicon-32x32.png') }}">
+    <link rel="icon" type="image/png" href="{{ asset('images/ui/favicon-tienda.png') }}?v=2">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     {{-- Fuente Plus Jakarta Sans del cliente --}}
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">

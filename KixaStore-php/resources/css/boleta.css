@@ -1,4 +1,4 @@
-/* Estilos de los PDF: boleta (comprobantes/boleta.blade.php) y Guía de Abastecimiento (comprobantes/orden-abastecimiento.blade.php).
+/* Estilos A4/A5: Guía de Abastecimiento (comprobantes/orden-abastecimiento.blade.php).
    dompdf no entiende Tailwind ni Vite: lee este CSS plano desde el disco con <link>. */
 
 @page { margin: 32px 40px; }

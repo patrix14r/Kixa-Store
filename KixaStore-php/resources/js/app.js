@@ -221,6 +221,10 @@ const confirmarAccion = (mensaje, { titulo = '¿Confirmas esta acción?', acepta
 const formLote = document.querySelector('[data-form-lote]');
 if (formLote) {
     const catalogo = JSON.parse(formLote.dataset.catalogo || '{}');
+    const marcasProveedor = JSON.parse(formLote.dataset.marcasProveedor || '{}');
+    const selectProveedor = formLote.querySelector('[data-proveedor-lote]');
+    // Marca autorizada para el proveedor elegido
+    const autorizado = (sku) => (marcasProveedor[selectProveedor?.value] || []).includes(catalogo[sku]?.marca);
     const filasLote = document.getElementById('lote-filas');
     const plantillaLote = document.getElementById('plantilla-fila-lote');
     const soles = (n) => 'S/ ' + Number(n).toLocaleString('es-PE', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -241,6 +245,7 @@ if (formLote) {
         let unidades = 0;
         let inversion = 0;
         let ganancia = 0;
+        let hayPerdida = false;
         const filas = filasLote.querySelectorAll('[data-fila-lote]');
 
         filas.forEach((fila) => {
@@ -248,15 +253,20 @@ if (formLote) {
             const cantidad = Math.max(0, parseInt(fila.querySelector('[data-cantidad]').value, 10) || 0);
             const costo = Math.max(0, parseFloat(fila.querySelector('[data-costo]').value) || 0);
             const gananciaFila = precio === null ? 0 : (precio - costo) * cantidad;
+            // Marca en rojo el costo con pérdida
+            const conPerdida = precio !== null && costo > 0 && costo >= precio;
+            fila.querySelector('[data-costo]').classList.toggle('border-agotado', conPerdida);
+            fila.querySelector('[data-aviso-perdida]').classList.toggle('hidden', !conPerdida);
 
             fila.querySelector('[data-precio-venta]').textContent = precio === null ? '—' : soles(precio);
             fila.querySelector('[data-subtotal]').textContent = soles(cantidad * costo);
             const celda = fila.querySelector('[data-ganancia]');
             celda.textContent = soles(gananciaFila);
             celda.classList.toggle('text-emerald-400', gananciaFila > 0);
-            celda.classList.toggle('text-amber-400', gananciaFila < 0);
+            celda.classList.toggle('text-red-400', conPerdida);
             fila.querySelector('[data-quitar-fila]').disabled = filas.length === 1;
 
+            hayPerdida ||= conPerdida;
             unidades += cantidad;
             inversion += cantidad * costo;
             ganancia += gananciaFila;
@@ -267,7 +277,9 @@ if (formLote) {
         const total = document.querySelector('[data-total-ganancia]');
         total.textContent = soles(ganancia);
         total.classList.toggle('text-emerald-400', ganancia > 0);
-        total.classList.toggle('text-amber-400', ganancia < 0);
+        total.classList.toggle('text-red-400', ganancia <= 0 && hayPerdida);
+
+        return hayPerdida;
     };
 
     // Filtro rápido por texto y stock crítico
@@ -281,7 +293,7 @@ if (formLote) {
                 const noCoincide = termino !== '' && !normalizar(opcion.text).includes(termino);
                 const noCritico = soloCritico && !catalogo[opcion.value]?.critico;
                 // Nunca oculta el producto ya elegido
-                const oculta = opcion.value !== '' && !opcion.selected && (noCoincide || noCritico);
+                const oculta = opcion.value !== '' && !opcion.selected && (noCoincide || noCritico || !autorizado(opcion.value));
                 opcion.hidden = oculta;
                 opcion.disabled = oculta;
             });
@@ -290,6 +302,20 @@ if (formLote) {
     filtroProductos?.addEventListener('input', aplicarFiltro);
     filtroProductos?.addEventListener('keydown', (e) => e.key === 'Enter' && e.preventDefault());
     filtroCritico?.addEventListener('change', aplicarFiltro);
+
+    // Al cambiar proveedor, limpia marcas no autorizadas
+    selectProveedor?.addEventListener('change', () => {
+        filasLote.querySelectorAll('[data-fila-lote]').forEach((fila) => {
+            const select = fila.querySelector('[data-producto-abastecimiento]');
+            if (select.value !== '' && !autorizado(select.value)) {
+                select.value = '';
+                llenarTallas(fila);
+            }
+        });
+        aplicarFiltro();
+        marcarDuplicados();
+        recalcularLote();
+    });
 
     // Tallas ya elegidas en otras filas
     const tallasUsadas = (excepto) => [...filasLote.querySelectorAll('[data-fila-lote]')]
@@ -317,7 +343,7 @@ if (formLote) {
         const nueva = filasLote.lastElementChild;
         const sku = anterior?.querySelector('[data-producto-abastecimiento]').value;
 
-        if (sku && catalogo[sku]) {
+        if (sku && catalogo[sku] && autorizado(sku)) {
             nueva.querySelector('[data-producto-abastecimiento]').value = sku;
             llenarTallas(nueva);
             const tallas = catalogo[sku].tallas.map((t) => String(t.id));
@@ -326,6 +352,7 @@ if (formLote) {
             const libre = [...tallas.slice(desde), ...tallas.slice(0, desde)].find((id) => !usadas.includes(id));
             if (libre) nueva.querySelector('[data-talla-abastecimiento]').value = libre;
             nueva.querySelector('[data-cantidad]').focus();
+            nueva.querySelector('[data-cantidad]').value ||= nueva.querySelector('[data-cantidad]').min;
         } else {
             nueva.querySelector('select')?.focus();
         }
@@ -382,6 +409,13 @@ if (formLote) {
                 .querySelector('[data-talla-abastecimiento]').focus();
             return;
         }
+        // No envía costos con pérdida
+        if (recalcularLote()) {
+            e.preventDefault();
+            filasLote.querySelector('[data-aviso-perdida]:not(.hidden)')?.closest('[data-fila-lote]')
+                .querySelector('[data-costo]').focus();
+            return;
+        }
         // Desactiva el aviso al enviar
         salidaLibre = true;
     });
@@ -394,6 +428,7 @@ if (formLote) {
             recalcularLote();
         }
     });
+    aplicarFiltro();
     recalcularLote();
 }
 

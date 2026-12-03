@@ -104,8 +104,8 @@
                     <div class="mt-3 max-w-2xl">@include('admin.pedidos._items')</div>
                 </details>
                 <div class="flex shrink-0 items-center gap-2">
-                    <a href="{{ route('pedidos.boleta', $pedido) }}" target="_blank" rel="noopener" class="kx-btn-ghost px-3 py-1.5 text-xs"><i class="fa-regular fa-eye"></i>Ver boleta</a>
-                    <a href="{{ route('pedidos.boleta', ['pedido' => $pedido, 'descargar' => 1]) }}" class="kx-btn-ghost px-3 py-1.5 text-xs" title="Descargar boleta {{ $pedido->codigo_orden }} en PDF"><i class="fa-solid fa-download"></i>Descargar</a>
+                    <a href="{{ route('pedidos.boleta', $pedido) }}" target="_blank" rel="noopener" class="kx-btn-ghost h-8 w-8 p-0" title="Ver boleta" aria-label="Ver boleta {{ $pedido->codigo_orden }}"><i class="fa-solid fa-file-pdf" aria-hidden="true"></i></a>
+                    <a href="{{ route('pedidos.boleta', ['pedido' => $pedido, 'descargar' => 1]) }}" class="kx-btn-ghost h-8 w-8 p-0" title="Descargar boleta" aria-label="Descargar boleta {{ $pedido->codigo_orden }} en PDF"><i class="fa-solid fa-download" aria-hidden="true"></i></a>
                 </div>
             </div>
         </article>

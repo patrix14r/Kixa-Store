@@ -2,12 +2,13 @@
 
 namespace App\Models;
 
-use App\Models\Producto;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Scope;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+
 // Modelo de proveedores mayoristas
 #[Fillable([
     'razon_social',
@@ -20,7 +21,6 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 ])]
 class Proveedor extends Model
 {
-   
     protected $table = 'proveedores';
 
     protected $fillable = [
@@ -58,5 +58,11 @@ class Proveedor extends Model
     public function productos(): HasMany
     {
         return $this->hasMany(Producto::class, 'proveedor_id');
+    }
+
+    // Marcas que distribuye el proveedor
+    public function marcas(): BelongsToMany
+    {
+        return $this->belongsToMany(Marca::class, 'marca_proveedor')->withTimestamps();
     }
 }

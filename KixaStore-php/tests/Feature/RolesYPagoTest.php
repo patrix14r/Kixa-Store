@@ -8,6 +8,7 @@ use App\Models\Pedido;
 use App\Models\ProductoTalla;
 use App\Models\User;
 use Database\Seeders\DatabaseSeeder;
+use Database\Seeders\UserSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Schema;
 use Spatie\Permission\Models\Role;
@@ -21,6 +22,7 @@ class RolesYPagoTest extends TestCase
     private const TARJETA_VISA = '4242 4242 4242 4242';
 
     private User $admin;
+
     private User $cliente;
 
     protected function setUp(): void
@@ -77,16 +79,16 @@ class RolesYPagoTest extends TestCase
         $this->get(route('admin.home'))->assertOk();
 
         // El seeder es idempotente: volver a correrlo no duplica usuarios.
-        $this->seed(\Database\Seeders\UserSeeder::class);
+        $this->seed(UserSeeder::class);
         $this->assertSame(6, User::count());
     }
 
     public function test_registro_con_fortify_asigna_rol_cliente(): void
     {
         $this->post('/register', [
-            'name'                  => 'Nueva Clienta',
-            'email'                 => 'nueva@kixa.com',
-            'password'              => 'password123',
+            'name' => 'Nueva Clienta',
+            'email' => 'nueva@kixa.com',
+            'password' => 'password123',
             'password_confirmation' => 'password123',
         ])->assertRedirect(route('home'));
 
@@ -221,11 +223,14 @@ class RolesYPagoTest extends TestCase
 
     public function test_favicon_en_ambos_layouts_y_archivos_muertos_eliminados(): void
     {
-        $favicon = 'images/ui/favicon-32x32.png';
-
-        $this->get(route('home'))->assertOk()->assertSee($favicon);
-        $this->actingAs($this->admin)->get(route('admin.home'))->assertOk()->assertSee($favicon);
-        $this->assertFileExists(public_path($favicon));
+        // Tienda clara y admin oscuro, con caché rota
+        $this->get(route('home'))->assertOk()->assertSee('images/ui/favicon-tienda.png?v=2');
+        $this->actingAs($this->admin)->get(route('admin.home'))->assertOk()
+            ->assertSee('images/ui/favicon-admin.png?v=2')->assertDontSee('favicon-tienda.png');
+        $this->assertFileExists(public_path('images/ui/favicon-tienda.png'));
+        $this->assertFileExists(public_path('images/ui/favicon-admin.png'));
+        // favicon.ico ya no está vacío
+        $this->assertGreaterThan(0, filesize(public_path('favicon.ico')));
 
         $this->assertFileDoesNotExist(public_path('images/banners/fondo-contacto.jpg'));
         $this->assertDirectoryDoesNotExist(public_path('images/lanzamientos'));
@@ -234,11 +239,11 @@ class RolesYPagoTest extends TestCase
     public function test_seeder_asigna_logos_existentes_a_sus_marcas(): void
     {
         $esperados = [
-            'Nike'   => 'images/brands/nike-logo.png',
+            'Nike' => 'images/brands/nike-logo.png',
             'Jordan' => 'images/brands/jordan-logo.webp',
             'Adidas' => 'images/brands/adidas-logo.png',
-            'Puma'   => 'images/brands/puma-logo.png',
-            'Umbro'  => 'images/brands/umbro-logo.png',
+            'Puma' => 'images/brands/puma-logo.png',
+            'Umbro' => 'images/brands/umbro-logo.png',
         ];
 
         foreach ($esperados as $nombre => $logo) {
@@ -257,11 +262,11 @@ class RolesYPagoTest extends TestCase
     private function datosTarjeta(array $extra = []): array
     {
         return array_merge([
-            'metodo_pago'         => 'Tarjeta',
-            'tarjeta_numero'      => self::TARJETA_VISA,
-            'tarjeta_titular'     => 'Cliente Kixa',
+            'metodo_pago' => 'Tarjeta',
+            'tarjeta_numero' => self::TARJETA_VISA,
+            'tarjeta_titular' => 'Cliente Kixa',
             'tarjeta_vencimiento' => now()->addYear()->format('m/y'),
-            'tarjeta_cvv'         => '123',
+            'tarjeta_cvv' => '123',
         ], $extra);
     }
 
@@ -271,9 +276,9 @@ class RolesYPagoTest extends TestCase
         $this->actingAs($this->cliente)->get(route('checkout'))->assertOk();
 
         return $this->postJson(route('checkout.procesar'), array_merge([
-            'token_compra'    => session('checkout_token'),
+            'token_compra' => session('checkout_token'),
             'direccion_envio' => 'Av. Los Frutales 123, Santa Anita',
-            'items'           => [['id' => $talla->producto_id, 'talla' => $talla->talla, 'cantidad' => 1]],
+            'items' => [['id' => $talla->producto_id, 'talla' => $talla->talla, 'cantidad' => 1]],
         ], $datos));
     }
 }

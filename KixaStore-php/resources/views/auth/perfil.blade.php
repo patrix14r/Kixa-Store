@@ -142,10 +142,14 @@
                         <div class="-mx-7 -mt-6 mb-5 flex items-start justify-between gap-4 border-b border-[#f1f1f1] px-7 py-[22px] max-escritorio:-mx-4 max-escritorio:-mt-[18px] max-escritorio:mb-4 max-escritorio:flex-wrap max-escritorio:p-4 [&_h2]:text-[18px] [&_h2]:font-semibold">
                             <div>
                                 <h2>Orden {{ $pedido->codigo_orden }}</h2>
-                                <p class="mt-1 text-[13px] text-suave max-escritorio:[overflow-wrap:anywhere]">{{ $pedido->created_at->format('d/m/Y') }} · {{ $pedido->metodo_pago_detalle }} · Estado: {{ $pedido->estado }}</p>
-                                @if ($pedido->estado_cobro)
-                                    <span @class(['mt-2 inline-block rounded-full px-2.5 py-0.5 text-[12px] font-semibold', 'bg-[#fffbeb] text-[#92400e]' => str_starts_with($pedido->estado_cobro, 'Por cobrar'), 'bg-[#ecfdf5] text-exito' => ! str_starts_with($pedido->estado_cobro, 'Por cobrar')])>{{ $pedido->estado_cobro }}</span>
-                                @endif
+                                <p class="mt-1 text-[13px] text-suave max-escritorio:[overflow-wrap:anywhere]">{{ $pedido->created_at->format('d/m/Y') }} · {{ $pedido->metodo_pago_detalle }}</p>
+                                {{-- Etiquetas de estado y cobro --}}
+                                <div class="mt-2 flex flex-wrap items-center gap-1.5">
+                                    <span @class(['inline-block rounded-full border px-2.5 py-0.5 text-[12px] font-semibold', 'border-[#a7f3d0] text-exito' => $pedido->estado === 'Entregado', 'border-[#fecaca] text-[#b91c1c]' => $pedido->estado === 'Cancelado', 'border-[#e5e5e5] text-tinta' => ! in_array($pedido->estado, ['Entregado', 'Cancelado'], true)])>{{ $pedido->estado }}</span>
+                                    @if ($pedido->estado_cobro)
+                                        <span @class(['inline-block rounded-full px-2.5 py-0.5 text-[12px] font-semibold', 'bg-[#fffbeb] text-[#92400e]' => str_starts_with($pedido->estado_cobro, 'Por cobrar'), 'bg-[#ecfdf5] text-exito' => ! str_starts_with($pedido->estado_cobro, 'Por cobrar')])>{{ $pedido->estado_cobro }}</span>
+                                    @endif
+                                </div>
                             </div>
                             {{-- Total y boleta PDF --}}
                             <div class="flex flex-col items-end gap-2 max-escritorio:items-start">
@@ -155,24 +159,6 @@
                                     <a href="{{ route('pedidos.boleta', ['pedido' => $pedido, 'descargar' => 1]) }}" title="Descargar boleta {{ $pedido->codigo_orden }} en PDF"><i class="fa-solid fa-download"></i> Descargar</a>
                                 </div>
                             </div>
-                        </div>
-
-                        {{-- Mensaje del estado actual --}}
-                        <div @class([
-                            'mb-5 flex items-start gap-2.5 rounded-[10px] px-4 py-3 text-[14px] leading-[1.55]',
-                            'bg-[#ecfdf5] text-exito' => $pedido->mensaje_estado['tono'] === 'exito',
-                            'bg-perla text-tinta' => $pedido->mensaje_estado['tono'] === 'info',
-                            'bg-[#fffbeb] text-[#92400e]' => $pedido->mensaje_estado['tono'] === 'aviso',
-                            'bg-[#fef2f2] text-[#b91c1c]' => $pedido->mensaje_estado['tono'] === 'error',
-                        ])>
-                            <i @class([
-                                'fa-solid mt-[3px]',
-                                'fa-circle-check' => $pedido->mensaje_estado['tono'] === 'exito',
-                                'fa-truck-fast' => $pedido->mensaje_estado['tono'] === 'info',
-                                'fa-clock' => $pedido->mensaje_estado['tono'] === 'aviso',
-                                'fa-ban' => $pedido->mensaje_estado['tono'] === 'error',
-                            ])></i>
-                            <p class="font-medium">{{ $pedido->mensaje_estado['texto'] }}</p>
                         </div>
 
                         {{-- Barra de seguimiento del pedido --}}

@@ -17,6 +17,7 @@ class BoletaYNavegacionTest extends TestCase
     use RefreshDatabase;
 
     private User $admin;
+
     private User $cliente;
 
     protected function setUp(): void
@@ -101,10 +102,22 @@ class BoletaYNavegacionTest extends TestCase
         $this->assertStringContainsString('Cliente Kixa', $html);
     }
 
+    public function test_perfil_muestra_estado_como_etiqueta_sin_banner_duplicado(): void
+    {
+        $pedido = $this->crearPedido();
+        $pedido->update(['estado' => 'Entregado']);
+
+        $this->actingAs($this->cliente)->get(route('perfil', 'pedidos'))
+            ->assertOk()
+            ->assertSee('Entregado')
+            ->assertSee('--paso: 4', false)
+            ->assertDontSee('Gracias por comprar en Kixa');
+    }
+
     public function test_ver_boleta_y_descargar_aparecen_en_perfil_y_en_admin_pedidos(): void
     {
         $pedido = $this->crearPedido();
-        $vistaPrevia = 'href="' . route('pedidos.boleta', $pedido) . '" target="_blank"';
+        $vistaPrevia = 'href="'.route('pedidos.boleta', $pedido).'" target="_blank"';
         $descarga = route('pedidos.boleta', ['pedido' => $pedido, 'descargar' => 1]);
 
         foreach ([[$this->cliente, route('perfil', 'pedidos')], [$this->admin, route('admin.pedidos.index')]] as [$usuario, $pagina]) {

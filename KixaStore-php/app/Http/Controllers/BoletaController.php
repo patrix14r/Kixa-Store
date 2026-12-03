@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Pedido;
+use App\Models\User;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -12,15 +13,15 @@ class BoletaController extends Controller
 {
     // Datos de la empresa para los PDF
     public const EMPRESA = [
-        'nombre'    => 'KixaStore',
+        'nombre' => 'KixaStore',
         'direccion' => 'Av. Cascanueces 2221, Santa Anita, Lima',
-        'web'       => 'kixastore.pe',
+        'web' => 'kixastore.pe',
     ];
 
     // Muestra o descarga la boleta
     public function __invoke(Request $request, Pedido $pedido)
     {
-        /** @var \App\Models\User $usuario */
+        /** @var User $usuario */
         $usuario = Auth::user();
 
         // Solo el dueño o un admin
@@ -35,7 +36,10 @@ class BoletaController extends Controller
         // Arma el PDF desde la vista Blade
         $pdf = Pdf::setOption(['isFontSubsettingEnabled' => true])
             ->loadView('comprobantes.boleta', compact('pedido', 'empresa', 'logo'))
-            ->setPaper('a5');
+            // Para volver a A5: descomenta y borra la de abajo
+            // ->setPaper('a5')
+            // Ticket térmico de 80 mm (226.77 pt)
+            ->setPaper([0, 0, 226.77, 650], 'portrait');
 
         $archivo = "Boleta-{$pedido->codigo_orden}.pdf";
 

@@ -23,10 +23,10 @@
 |---|---|
 | `User` | Trait `HasRoles` de **Spatie Laravel Permission** (roles en las tablas `roles` + `model_has_roles`, Regla 4.2); `esAdmin()` = `hasRole('admin')`; `nombreRol()`; `esPrimeraCompra()` (sin pedidos no cancelados → envío gratis); accessor `nombre_corto` (primer nombre + primer apellido, barra superior); `hasMany(Pedido)`; ruta por `email` en el panel de clientes. |
 | `Categoria` | `hasMany(Producto)`; scope `activas`; URLs por `slug`. |
-| `Marca` | `hasMany(Producto)`; URLs por `slug`; scope `activos`; accessor `url_logo`. |
+| `Marca` | `hasMany(Producto)`, `belongsToMany(Proveedor)` (`proveedores()`, pivote `marca_proveedor`); URLs por `slug`; scope `activos`; accessor `url_logo`. |
 | `Producto` | `belongsTo(Categoria)`, `belongsTo(Proveedor)`, `belongsTo(Marca)` (`marca()`), `hasMany(ProductoTalla)`; accessors `modelo` (nombre sin la marca repetida) y `tipo_calzado` ("Zapatillas urbanas", "Chimpunes de fútbol"…); URLs por `sku`. |
 | `ProductoTalla` | `belongsTo(Producto)`; stock por talla; `STOCK_CRITICO = 2` y `ULTIMAS_UNIDADES = 3` (aviso "¡Últimas X unidades disponibles!"). |
-| `Proveedor` | `hasMany(Producto)`; URLs por `ruc`; scope `activos`. |
+| `Proveedor` | `hasMany(Producto)`, `belongsToMany(Marca)` (`marcas()`, se guarda con `sync()`); URLs por `ruc`; scope `activos`. |
 | `OrdenAbastecimiento` | Encabezado del lote: `belongsTo` Proveedor y User, `hasMany(DetalleAbastecimiento)` (`detalles()`); accessors `unidades` y `ganancia_estimada`; URLs por `codigo_lote`. |
 | `DetalleAbastecimiento` | Fila del lote (tabla `detalles_abastecimiento`): `belongsTo` OrdenAbastecimiento y ProductoTalla (`talla()`); cantidad, costo unitario, subtotal y accessor `ganancia_estimada`. |
 | `Pedido` / `DetallePedido` | Pedido del cliente (`belongsTo(User)`, `hasMany(DetallePedido)`) y sus líneas; ruta por `codigo_orden`; `costo_envio`, constantes `COSTO_ENVIO`/`ENVIO_GRATIS_DESDE` y `calcularEnvio()`; `tarjeta_ultimos4` y accessor `metodo_pago_detalle` ("Tarjeta •••• 4242"); `DetallePedido` tiene el accessor `talla_etiqueta` (40 / 40.5). |
