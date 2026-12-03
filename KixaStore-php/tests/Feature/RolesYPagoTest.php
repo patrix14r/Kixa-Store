@@ -5,11 +5,13 @@ namespace Tests\Feature;
 use App\Http\Controllers\CarritoController;
 use App\Models\Marca;
 use App\Models\Pedido;
+use App\Models\Producto;
 use App\Models\ProductoTalla;
 use App\Models\User;
 use Database\Seeders\DatabaseSeeder;
 use Database\Seeders\UserSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Schema;
 use Spatie\Permission\Models\Role;
 use Tests\TestCase;
@@ -224,9 +226,9 @@ class RolesYPagoTest extends TestCase
     public function test_favicon_en_ambos_layouts_y_archivos_muertos_eliminados(): void
     {
         // Tienda clara y admin oscuro, con caché rota
-        $this->get(route('home'))->assertOk()->assertSee('images/ui/favicon-tienda.png?v=2');
+        $this->get(route('home'))->assertOk()->assertSee('images/ui/favicon-tienda.png?v=3');
         $this->actingAs($this->admin)->get(route('admin.home'))->assertOk()
-            ->assertSee('images/ui/favicon-admin.png?v=2')->assertDontSee('favicon-tienda.png');
+            ->assertSee('images/ui/favicon-admin.png?v=3')->assertDontSee('favicon-tienda.png');
         $this->assertFileExists(public_path('images/ui/favicon-tienda.png'));
         $this->assertFileExists(public_path('images/ui/favicon-admin.png'));
         // favicon.ico ya no está vacío
@@ -255,6 +257,27 @@ class RolesYPagoTest extends TestCase
             ->assertOk()
             ->assertSee('bg-white/95', false)
             ->assertSee('images/brands/nike-logo.png');
+    }
+
+    public function test_imagenes_pesadas_en_webp_y_pdf_conserva_logo_jpg(): void
+    {
+        // Favicons redondeados de 64x64
+        foreach (['tienda', 'admin'] as $tipo) {
+            $this->assertSame([64, 64], array_slice(getimagesize(public_path("images/ui/favicon-$tipo.png")), 0, 2));
+        }
+        // DomPDF sigue usando el logo JPG
+        $this->assertFileExists(public_path('images/ui/web.jpg'));
+
+        // Sin JPG/PNG en banners, fondos y productos
+        foreach (['banners', 'ui/backgrounds', 'products'] as $carpeta) {
+            $viejas = collect(File::allFiles(public_path("images/$carpeta")))
+                ->reject(fn ($f) => str_contains($f->getPathname(), 'uploads'))
+                ->filter(fn ($f) => in_array(strtolower($f->getExtension()), ['jpg', 'jpeg', 'png']));
+            $this->assertCount(0, $viejas, "Quedan JPG/PNG en $carpeta");
+        }
+
+        // Cada producto sembrado tiene su imagen física
+        Producto::all()->each(fn ($p) => $this->assertFileExists(public_path($p->imagen)));
     }
 
     // ---------- Ayudantes ----------

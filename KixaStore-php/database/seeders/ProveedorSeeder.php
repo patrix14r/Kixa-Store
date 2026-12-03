@@ -54,7 +54,7 @@ class ProveedorSeeder extends Seeder
             'telefono' => '954321678',
             'correo' => 'logistica@triathon.com.pe',
             'direccion' => 'Av. La Marina 2355, San Miguel',
-            'marcas' => ['New Balance', 'Nike', 'Jordan', 'Adidas'],
+            'marcas' => ['New Balance', 'Reebok', 'Nike', 'Jordan', 'Adidas'],
         ],
     ];
 

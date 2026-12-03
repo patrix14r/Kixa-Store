@@ -12,7 +12,7 @@ class MarcaSeeder extends Seeder
     public function run(): void
     {
         // Nombres iguales al texto de productos.marca
-        $marcas = ['Nike', 'Jordan', 'Adidas', 'Puma', 'Vans', 'New Balance', 'DC Shoes', 'Lacoste', 'Umbro'];
+        $marcas = ['Nike', 'Jordan', 'Adidas', 'Puma', 'Vans', 'New Balance', 'DC Shoes', 'Lacoste', 'Umbro', 'Reebok'];
 
         // Logos de public/images/brands
         $logos = [
@@ -25,6 +25,7 @@ class MarcaSeeder extends Seeder
             'DC Shoes' => 'images/brands/dcshoes-logo.webp',
             'Vans' => 'images/brands/vans-logo.png',
             'New Balance' => 'images/brands/new-balance-logo.png',
+            'Reebok' => 'images/brands/reebok_logo.png',
         ];
 
         foreach ($marcas as $nombre) {

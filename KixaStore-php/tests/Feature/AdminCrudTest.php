@@ -142,7 +142,7 @@ class AdminCrudTest extends TestCase
             'nombre' => 'Nike Air Max Test',
             'sku' => 'nik-test-01',
             'precio' => 499.90,
-            'imagen' => 'images/products/hombre/h1.jpg',
+            'imagen' => 'images/products/hombre/h1.webp',
             'activo' => '1',
             'tallas' => [
                 ['talla' => 40, 'stock' => 5],
@@ -456,7 +456,7 @@ class AdminCrudTest extends TestCase
 
     public function test_seeder_asigna_marca_a_todos_los_productos(): void
     {
-        $this->assertSame(9, Marca::count());
+        $this->assertSame(10, Marca::count());
         $this->assertSame(0, Producto::whereNull('marca_id')->count());
         // La columna de texto coincide con el nombre de la marca relacionada.
         $this->assertTrue(Producto::with('marca')->get()->every(fn ($p) => $p->marca === $p->getRelation('marca')->nombre));
@@ -484,7 +484,27 @@ class AdminCrudTest extends TestCase
         $this->actingAs($this->admin)->post(route('admin.marcas.store'), ['nombre' => ''])->assertSessionHasErrors('nombre');
         $this->actingAs($this->admin)->post(route('admin.marcas.store'), ['nombre' => 'Nike'])->assertSessionHasErrors('nombre');
         $this->actingAs($this->admin)->post(route('admin.marcas.store'), ['nombre' => 'new-balance'])->assertSessionHasErrors('nombre');
-        $this->assertSame(9, Marca::count());
+        $this->assertSame(10, Marca::count());
+    }
+
+    public function test_seeder_agrega_reebok_con_logo_y_proveedor_triathon(): void
+    {
+        $reebok = Marca::where('slug', 'reebok')->firstOrFail();
+        $this->assertSame('Reebok', $reebok->nombre);
+        $this->assertTrue($reebok->activo);
+        $this->assertSame('images/brands/reebok_logo.png', $reebok->logo);
+        $this->assertFileExists(public_path($reebok->logo));
+
+        // Triathon distribuye Reebok en la pivote
+        $triathon = Proveedor::where('ruc', '20602345671')->firstOrFail();
+        $this->assertTrue($triathon->marcas()->where('slug', 'reebok')->exists());
+    }
+
+    public function test_sidebar_admin_usa_sello_para_marcas(): void
+    {
+        $this->actingAs($this->admin)->get(route('admin.marcas.index'))->assertOk()
+            ->assertSee('fa-solid fa-award', false)
+            ->assertDontSee('fa-copyright', false);
     }
 
     public function test_admin_edita_marca_por_slug_y_sincroniza_productos(): void
@@ -732,7 +752,7 @@ class AdminCrudTest extends TestCase
             'nombre' => 'Nike Galeria Test',
             'sku' => 'NIK-GAL-01',
             'precio' => 300,
-            'imagen' => 'images/products/hombre/h1.jpg',
+            'imagen' => 'images/products/hombre/h1.webp',
             'activo' => '1',
             'galeria_archivos' => [
                 UploadedFile::fake()->image('lado.jpg'),

@@ -23,7 +23,7 @@ class AppServiceProvider extends ServiceProvider
                 ['texto' => 'Categorías', 'ruta' => route('admin.categorias.index'), 'icono' => 'fa-solid fa-tags', 'activo' => request()->routeIs('admin.categorias.*')],
                 ['texto' => 'Productos', 'ruta' => route('admin.productos.index'), 'icono' => 'svg-paquete', 'activo' => request()->routeIs('admin.productos.*')],
                 ['texto' => 'Proveedores', 'ruta' => route('admin.proveedores.index'), 'icono' => 'fa-solid fa-truck', 'activo' => request()->routeIs('admin.proveedores.*')],
-                ['texto' => 'Marcas', 'ruta' => route('admin.marcas.index'), 'icono' => 'fa-solid fa-copyright', 'activo' => request()->routeIs('admin.marcas.*')],
+                ['texto' => 'Marcas', 'ruta' => route('admin.marcas.index'), 'icono' => 'fa-solid fa-award', 'activo' => request()->routeIs('admin.marcas.*')],
             ]);
             $vista->with('menuOperaciones', [
                 ['texto' => 'Abastecimiento', 'ruta' => route('admin.abastecimiento.index'), 'icono' => 'fa-solid fa-boxes-stacked', 'activo' => request()->routeIs('admin.abastecimiento.*')],

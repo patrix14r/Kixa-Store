@@ -2,9 +2,16 @@
 
 namespace Tests\Feature;
 
+use App\Models\Categoria;
+use App\Models\Marca;
+use App\Models\Pedido;
+use App\Models\Producto;
+use App\Models\ProductoTalla;
 use App\Models\User;
 use Database\Seeders\DatabaseSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Hash;
 use Tests\TestCase;
 
 class AuthAndCatalogTest extends TestCase
@@ -20,7 +27,7 @@ class AuthAndCatalogTest extends TestCase
     public function test_login_admin_redirige_a_admin_home(): void
     {
         $response = $this->post('/login', [
-            'email'    => 'admin@kixa.com',
+            'email' => 'admin@kixa.com',
             'password' => 'admin123',
         ]);
 
@@ -31,7 +38,7 @@ class AuthAndCatalogTest extends TestCase
     public function test_login_cliente_redirige_a_home(): void
     {
         $response = $this->post('/login', [
-            'email'    => 'cliente@kixa.com',
+            'email' => 'cliente@kixa.com',
             'password' => 'cliente123',
         ]);
 
@@ -81,8 +88,8 @@ class AuthAndCatalogTest extends TestCase
     public function test_checkout_procesar_crea_pedido_y_descuenta_stock(): void
     {
         $cliente = User::where('email', 'cliente@kixa.com')->first();
-        $producto = \App\Models\Producto::first();
-        $tallaObj = \App\Models\ProductoTalla::where('producto_id', $producto->id)->where('stock', '>', 2)->first();
+        $producto = Producto::first();
+        $tallaObj = ProductoTalla::where('producto_id', $producto->id)->where('stock', '>', 2)->first();
 
         $stockInicial = $tallaObj->stock;
 
@@ -99,8 +106,8 @@ class AuthAndCatalogTest extends TestCase
                     'talla' => $tallaObj->talla,
                     'cantidad' => 1,
                     'precio' => $producto->precio,
-                ]
-            ]
+                ],
+            ],
         ]);
 
         $response->assertStatus(200);
@@ -120,8 +127,8 @@ class AuthAndCatalogTest extends TestCase
     public function test_procesar_suma_lineas_repetidas_de_la_misma_talla_y_no_deja_stock_negativo(): void
     {
         $cliente = User::where('email', 'cliente@kixa.com')->first();
-        $producto = \App\Models\Producto::first();
-        $tallaObj = \App\Models\ProductoTalla::where('producto_id', $producto->id)->first();
+        $producto = Producto::first();
+        $tallaObj = ProductoTalla::where('producto_id', $producto->id)->first();
         $tallaObj->update(['stock' => 1]);
 
         $this->actingAs($cliente)->get('/checkout')->assertOk();
@@ -140,7 +147,7 @@ class AuthAndCatalogTest extends TestCase
     public function test_urls_de_pedidos_y_clientes_no_exponen_ids(): void
     {
         $cliente = User::where('email', 'cliente@kixa.com')->first();
-        $pedido = \App\Models\Pedido::create([
+        $pedido = Pedido::create([
             'user_id' => $cliente->id, 'codigo_orden' => 'PED-URL001', 'subtotal' => 100,
             'igv' => 18, 'total' => 118, 'estado' => 'Pagado', 'direccion_envio' => 'Lima', 'metodo_pago' => 'Contraentrega',
         ]);
@@ -184,7 +191,7 @@ class AuthAndCatalogTest extends TestCase
         $checkoutResp->assertStatus(200);
 
         // 7. Confirma el pago en checkout.procesar
-        $producto = \App\Models\Producto::where('sku', 'PUM-180-PRM')->first();
+        $producto = Producto::where('sku', 'PUM-180-PRM')->first();
         $compraResp = $this->postJson('/checkout/procesar', [
             'token_compra' => session('checkout_token'),
             'metodo_pago' => 'Tarjeta',
@@ -200,8 +207,8 @@ class AuthAndCatalogTest extends TestCase
                     'talla' => 39.0,
                     'cantidad' => 1,
                     'precio' => $producto->precio,
-                ]
-            ]
+                ],
+            ],
         ]);
 
         $compraResp->assertStatus(200);
@@ -226,21 +233,21 @@ class AuthAndCatalogTest extends TestCase
     {
         // 1. Registro con contraseña menor a 8 caracteres debe fallar
         $badRegistro = $this->post('/register', [
-            'name'                  => 'Usuario Prueba',
-            'email'                 => 'prueba@kixa.com',
-            'password'              => '1234567', // 7 caracteres
+            'name' => 'Usuario Prueba',
+            'email' => 'prueba@kixa.com',
+            'password' => '1234567', // 7 caracteres
             'password_confirmation' => '1234567',
         ]);
         $badRegistro->assertSessionHasErrors(['password']);
 
         // 2. Registro con 8 o más caracteres debe ser exitoso
         $goodRegistro = $this->post('/register', [
-            'name'                  => 'Usuario Valido',
-            'email'                 => 'valido@kixa.com',
-            'password'              => 'password123',
+            'name' => 'Usuario Valido',
+            'email' => 'valido@kixa.com',
+            'password' => 'password123',
             'password_confirmation' => 'password123',
-            'dni'                   => '72345678',
-            'phone'                 => '987654321',
+            'dni' => '72345678',
+            'phone' => '987654321',
         ]);
         $goodRegistro->assertRedirect(route('home'));
         $this->assertDatabaseHas('users', ['email' => 'valido@kixa.com']);
@@ -248,22 +255,22 @@ class AuthAndCatalogTest extends TestCase
         // 3. PUT /perfil ya no cambia contraseñas (punto 3 de la auditoría): el campo password se ignora.
         $user = User::where('email', 'valido@kixa.com')->first();
         $this->actingAs($user)->put('/perfil', [
-            'name'     => 'Usuario Valido Mod',
-            'email'    => 'valido@kixa.com',
+            'name' => 'Usuario Valido Mod',
+            'email' => 'valido@kixa.com',
             'password' => 'corta',
         ])->assertSessionHasNoErrors();
-        $this->assertTrue(\Illuminate\Support\Facades\Hash::check('password123', $user->fresh()->password));
+        $this->assertTrue(Hash::check('password123', $user->fresh()->password));
 
         // 4. El cambio de clave va por PUT /perfil/password y exige mínimo 8 caracteres.
         $this->actingAs($user)->put(route('perfil.password'), [
-            'password_actual'       => 'password123',
-            'password'              => 'corta',
+            'password_actual' => 'password123',
+            'password' => 'corta',
             'password_confirmation' => 'corta',
         ])->assertSessionHasErrors(['password']);
 
         $this->actingAs($user)->put(route('perfil.password'), [
-            'password_actual'       => 'password123',
-            'password'              => 'nuevaPassword123',
+            'password_actual' => 'password123',
+            'password' => 'nuevaPassword123',
             'password_confirmation' => 'nuevaPassword123',
         ])->assertSessionHasNoErrors();
     }
@@ -293,9 +300,9 @@ class AuthAndCatalogTest extends TestCase
         $cliente = User::where('email', 'cliente@kixa.com')->first();
 
         $this->actingAs($cliente)->put(route('perfil.update'), [
-            'name'   => $cliente->name,
-            'email'  => $cliente->email,
-            'avatar' => \Illuminate\Http\UploadedFile::fake()->image('yo.jpg', 200, 200),
+            'name' => $cliente->name,
+            'email' => $cliente->email,
+            'avatar' => UploadedFile::fake()->image('yo.jpg', 200, 200),
         ])->assertSessionHasNoErrors();
 
         $avatar = $cliente->fresh()->avatar;
@@ -304,7 +311,7 @@ class AuthAndCatalogTest extends TestCase
 
         $this->actingAs($cliente->fresh())->get(route('home'))
             // La miniatura del header se reconoce por su alt (ya no depende de una clase CSS)
-            ->assertSee('alt="Foto de ' . $cliente->name . '"', false)
+            ->assertSee('alt="Foto de '.$cliente->name.'"', false)
             ->assertDontSee('PANEL ADMIN');
 
         @unlink(public_path($avatar));
@@ -315,16 +322,16 @@ class AuthAndCatalogTest extends TestCase
         $cliente = User::where('email', 'cliente@kixa.com')->first();
 
         $this->actingAs($cliente)->put(route('perfil.update'), [
-            'name'   => $cliente->name,
-            'email'  => $cliente->email,
-            'avatar' => \Illuminate\Http\UploadedFile::fake()->create('virus.pdf', 10, 'application/pdf'),
+            'name' => $cliente->name,
+            'email' => $cliente->email,
+            'avatar' => UploadedFile::fake()->create('virus.pdf', 10, 'application/pdf'),
         ])->assertSessionHasErrors('avatar');
     }
 
     // [Actualizado: Lo Destacado] El home lista los productos con destacado = true
     public function test_home_muestra_lo_destacado_y_marca_kixastore(): void
     {
-        $destacado = \App\Models\Producto::activos()->destacados()->firstOrFail();
+        $destacado = Producto::activos()->destacados()->firstOrFail();
 
         $this->get(route('home'))
             ->assertOk()
@@ -338,7 +345,7 @@ class AuthAndCatalogTest extends TestCase
     public function test_catalogo_muestra_sidebar_de_filtros_y_ordena_por_precio(): void
     {
         $respuesta = $this->get(route('catalogo', ['categoria' => 'hombre', 'orden' => 'precio_asc']))->assertOk();
-        $total = \App\Models\Producto::activos()->whereHas('categoria', fn ($c) => $c->where('slug', 'hombre'))->count();
+        $total = Producto::activos()->whereHas('categoria', fn ($c) => $c->where('slug', 'hombre'))->count();
 
         $respuesta->assertSeeText('Zapatillas Hombre')
             ->assertSee('Ocultar filtros')
@@ -355,7 +362,7 @@ class AuthAndCatalogTest extends TestCase
     public function test_procesar_rechaza_reenvio_y_cantidades_invalidas(): void
     {
         $cliente = User::where('email', 'cliente@kixa.com')->first();
-        $talla = \App\Models\ProductoTalla::where('stock', '>', 2)->first();
+        $talla = ProductoTalla::where('stock', '>', 2)->first();
         $item = ['id' => $talla->producto_id, 'talla' => $talla->talla, 'cantidad' => 1];
 
         $this->actingAs($cliente)->get('/checkout')->assertOk()->assertHeader('Pragma', 'no-cache');
@@ -374,7 +381,7 @@ class AuthAndCatalogTest extends TestCase
         // Reenvío con el mismo token: 409 y sigue habiendo 1 solo pedido
         $this->postJson('/checkout/procesar', ['token_compra' => $token, 'metodo_pago' => 'Contraentrega', 'items' => [$item]])
             ->assertStatus(409);
-        $this->assertSame(1, \App\Models\Pedido::where('user_id', $cliente->id)->count());
+        $this->assertSame(1, Pedido::where('user_id', $cliente->id)->count());
     }
 
     // [Actualizado: Login → Checkout] Desde el carrito, tras iniciar sesión se vuelve directo al pago
@@ -417,18 +424,18 @@ class AuthAndCatalogTest extends TestCase
     public function test_producto_sin_sku_se_autogenera(): void
     {
         $admin = User::where('email', 'admin@kixa.com')->first();
-        $categoria = \App\Models\Categoria::first();
+        $categoria = Categoria::first();
 
         $this->actingAs($admin)->post(route('admin.productos.store'), [
             'categoria_id' => $categoria->id,
-            'marca_id'     => \App\Models\Marca::where('nombre', 'Adidas')->value('id'),
-            'nombre'       => 'Campus 00s',
-            'precio'       => 399,
-            'activo'       => 1,
-            'tallas'       => [['talla' => 40, 'stock' => 5]],
+            'marca_id' => Marca::where('nombre', 'Adidas')->value('id'),
+            'nombre' => 'Campus 00s',
+            'precio' => 399,
+            'activo' => 1,
+            'tallas' => [['talla' => 40, 'stock' => 5]],
         ])->assertRedirect(route('admin.productos.index'));
 
-        $producto = \App\Models\Producto::where('nombre', 'Campus 00s')->first();
+        $producto = Producto::where('nombre', 'Campus 00s')->first();
         $this->assertMatchesRegularExpression('/^ADI-CAM-[A-Z0-9]{3}$/', $producto->sku);
     }
 
@@ -447,7 +454,7 @@ class AuthAndCatalogTest extends TestCase
     {
         $admin = User::where('email', 'admin@kixa.com')->first();
         $cliente = User::where('email', 'cliente@kixa.com')->first();
-        $pedido = \App\Models\Pedido::create([
+        $pedido = Pedido::create([
             'user_id' => $cliente->id, 'codigo_orden' => 'KX-TEST-01', 'subtotal' => 100,
             'igv' => 18, 'total' => 118, 'estado' => 'Pagado', 'direccion_envio' => 'Lima', 'metodo_pago' => 'tarjeta',
         ]);
@@ -459,7 +466,7 @@ class AuthAndCatalogTest extends TestCase
 
         $this->actingAs($admin)->get(route('admin.perfil'))->assertOk()->assertSee('Mi Perfil');
 
-        $avatarFake = \Illuminate\Http\UploadedFile::fake()->image('admin-avatar.jpg');
+        $avatarFake = UploadedFile::fake()->image('admin-avatar.jpg');
         $this->actingAs($admin)->put(route('admin.perfil.update'), [
             'name' => 'Admin Modificado',
             'avatar' => $avatarFake,
@@ -479,8 +486,18 @@ class AuthAndCatalogTest extends TestCase
     public function test_login_y_registro_usan_la_tarjeta_cristal_sin_rojo_y_conservan_sus_campos(): void
     {
         $this->get(route('login', ['redirect' => 'checkout']))->assertOk()
-            ->assertSee('images/ui/backgrounds/fondo2.jpg', false)
-            ->assertSee('bg-zinc-950/45 backdrop-blur-md border border-white/20', false)
+            ->assertSee('images/ui/backgrounds/login-ney.webp', false)
+            ->assertSee('lg:object-[left_top]', false)
+            ->assertSee('max-w-5xl', false)
+            ->assertSee('lg:justify-end', false)
+            ->assertSee('bg-zinc-950/70 backdrop-blur-md border border-white/15', false)
+            ->assertSee('bg-white px-[18px] py-3.5 text-[15px] font-semibold text-zinc-950', false)
+            ->assertDontSee('bg-blue-', false)
+            ->assertDontSee('outline-blue-', false)
+            ->assertDontSee('text-slate-', false)
+            ->assertDontSee('#0a1430', false)
+            ->assertDontSee('fondo2.webp', false)
+            ->assertDontSee('ligin-ney.webp', false)
             ->assertSee('[&_.auth-campo_input]:rounded-lg')
             ->assertSee('max-w-[420px]', false)
             ->assertSee('Bienvenido a Kixa')
@@ -493,7 +510,7 @@ class AuthAndCatalogTest extends TestCase
             ->assertSee('id="loginEmail" name="email"', false)
             ->assertSee('name="redirect" value="checkout"', false)
             ->assertDontSee('text-kixa', false)
-            ->assertDontSee('portada-auth.jpg', false);
+            ->assertDontSee('portada-auth.webp', false);
 
         $this->get(route('register'))->assertOk()
             ->assertSee('max-w-[480px]', false)
@@ -503,7 +520,59 @@ class AuthAndCatalogTest extends TestCase
             ->assertSee('kx-auth-input', false)
             ->assertSee('bg-black/30 backdrop-blur-md border-b border-white/10', false)
             ->assertDontSee('oninput=', false)
-            ->assertDontSee('text-kixa', false);
+            ->assertDontSee('text-kixa', false)
+            ->assertSee('images/ui/backgrounds/login-ney.webp', false);
+
+        // Solo queda el fondo correcto
+        $this->assertFileExists(public_path('images/ui/backgrounds/login-ney.webp'));
+        $this->assertFileDoesNotExist(public_path('images/ui/backgrounds/ligin-ney.webp'));
+    }
+
+    // Banners de deporte en orden y con enlace real
+    public function test_banner_deporte_rota_cinco_slides_con_enlaces_validos(): void
+    {
+        $respuesta = $this->get(route('catalogo', 'deporte'))->assertOk()
+            ->assertSeeInOrder([
+                'banners/deporte/beligol-baner.webp',
+                'banners/deporte/messibaner-deporte.webp',
+                'banners/deporte/baner-dorado-adidas.webp',
+                'banners/deporte/puma-baner.webp',
+                'banners/deporte/baner-deporte.webp',
+            ], false)
+            ->assertSee('images/brands/adidas-logo.png', false)
+            ->assertSee('images/brands/puma-logo.png', false)
+            ->assertSee('Ver modelo')
+            ->assertDontSee('Baner nitro', false);
+
+        $this->assertSame(5, substr_count($respuesta->getContent(), 'data-banner-slide'));
+
+        // Sin Adidas en deporte enlaza a toda la tienda
+        $existeEnDeporte = Producto::activos()->where('marca', 'Adidas')->whereHas('categoria', fn ($c) => $c->where('slug', 'deporte'))->exists();
+        $enlace = route('catalogo', ['categoria' => $existeEnDeporte ? 'deporte' : 'todos', 'marca' => 'Adidas']).'#zona-catalogo';
+        $respuesta->assertSee(e($enlace), false);
+        $this->assertFileExists(public_path('images/banners/deporte/baner-dorado-adidas.webp'));
+        $this->assertFileDoesNotExist(public_path('images/banners/deporte/baner-dorado-adidas.jpg'));
+    }
+
+    public function test_banner_oculta_ver_modelo_si_la_marca_no_tiene_productos(): void
+    {
+        Producto::where('marca', 'Puma')->update(['activo' => false]);
+
+        $respuesta = $this->get(route('catalogo', 'deporte'))->assertOk();
+        $this->assertStringNotContainsString('marca=Puma', $respuesta->getContent());
+        // Solo quedan los dos botones de Adidas
+        $this->assertSame(2, substr_count($respuesta->getContent(), 'Ver modelo'));
+    }
+
+    public function test_banners_de_mujer_y_hombre_tienen_dos_slides(): void
+    {
+        $mujer = $this->get(route('catalogo', 'mujer'))->assertOk()
+            ->assertSeeInOrder(['banners/mujer/baner-mujer.webp', 'banners/mujer/banermujer.webp'], false);
+        $this->assertSame(2, substr_count($mujer->getContent(), 'data-banner-slide'));
+
+        $hombre = $this->get(route('catalogo', 'hombre'))->assertOk()
+            ->assertSeeInOrder(['banners/hombre/hombrebaner.webp', 'banners/hombre/bnaer-honbre.webp'], false);
+        $this->assertSame(2, substr_count($hombre->getContent(), 'data-banner-slide'));
     }
 
     public function test_recuerdame_mantiene_la_sesion_con_cookie_remember(): void

@@ -121,7 +121,7 @@
             </div>
             <div>
                 <label for="imagen" class="kx-label">o ruta de imagen existente</label>
-                <input type="text" id="imagen" name="imagen" value="{{ old('imagen', $producto->imagen) }}" class="kx-input" placeholder="images/products/hombre/h1.jpg">
+                <input type="text" id="imagen" name="imagen" value="{{ old('imagen', $producto->imagen) }}" class="kx-input" placeholder="images/products/hombre/h1.webp">
                 @error('imagen') <p class="kx-error">{{ $message }}</p> @enderror
             </div>
         </div>

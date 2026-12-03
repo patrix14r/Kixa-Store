@@ -11,13 +11,14 @@ use Illuminate\Http\Request;
 // Catálogo con filtros y ficha por SKU
 class CatalogoController extends Controller
 {
-    // Banner por categoría: slides con imagen y frase
-    // Con 2+ slides rota en fade (logo opcional)
+    // Banner por categoría: slides que rotan en orden
+    // "marca" enlaza el botón al filtro de esa marca
     private const BANNERS = [
         'mujer' => [
             'subtitulo' => 'KIXA WOMEN',
             'overlay' => 'bg-linear-to-r from-black/70 via-black/30 to-transparent',
             'slides' => [
+                ['imagen' => 'images/banners/mujer/baner-mujer.webp', 'titulo' => 'LIGEREZA PARA TU DÍA A DÍA.', 'frase' => 'CLÁSICOS EN TONOS SUAVES QUE COMBINAN CON TODO.', 'posicion' => 'object-[65%_center] max-md:object-[70%_center]'],
                 ['imagen' => 'images/banners/mujer/banermujer.webp', 'titulo' => 'ESTILO Y ACTITUD EN CADA PASO.', 'frase' => 'SILUETAS LIGERAS QUE COMBINAN CON TODO.', 'posicion' => 'object-[70%_center]'],
             ],
         ],
@@ -31,18 +32,21 @@ class CatalogoController extends Controller
         ],
         'deporte' => [
             'subtitulo' => 'KIXA SPORT',
-            'overlay' => 'bg-linear-to-r from-black/70 via-black/30 to-transparent',
+            'overlay' => 'bg-linear-to-r from-black/80 via-black/40 to-transparent',
             'slides' => [
+                ['imagen' => 'images/banners/deporte/beligol-baner.webp', 'titulo' => 'DOMINA EL CAMPO CON PREDATOR.', 'frase' => 'AGARRE Y PRECISIÓN EN CADA TOQUE.', 'posicion' => 'object-[70%_center] max-md:object-[72%_center]', 'logo' => 'images/brands/adidas-logo.png', 'marca' => 'Adidas'],
+                ['imagen' => 'images/banners/deporte/messibaner-deporte.webp', 'titulo' => 'VELOCIDAD QUE MARCA LA DIFERENCIA.', 'frase' => 'ADIDAS FÚTBOL · LIGEREZA PARA DESEQUILIBRAR.', 'posicion' => 'object-[65%_center] max-md:object-[70%_center]', 'logo' => 'images/brands/adidas-logo.png', 'marca' => 'Adidas'],
+                ['imagen' => 'images/banners/deporte/baner-dorado-adidas.webp', 'titulo' => 'EDICIÓN DORADA.', 'frase' => 'BRILLA EN LAS NOCHES DE GRAN PARTIDO.', 'posicion' => 'object-center max-md:object-[45%_center]', 'marca' => 'Adidas', 'cta' => 'Ver colección'],
+                ['imagen' => 'images/banners/deporte/puma-baner.webp', 'titulo' => 'CORRE MÁS RÁPIDO QUE NUNCA.', 'frase' => 'PUMA FÚTBOL · VELOCIDAD EXPLOSIVA.', 'posicion' => 'object-[60%_center] max-md:object-[65%_center]', 'logo' => 'images/brands/puma-logo.png', 'marca' => 'Puma'],
                 ['imagen' => 'images/banners/deporte/baner-deporte.webp', 'titulo' => 'RINDE AL MÁXIMO EN CADA JUGADA.', 'frase' => 'TRACCIÓN Y VELOCIDAD PARA TU ENTRENAMIENTO.', 'posicion' => 'object-[center_85%] max-md:object-[95%_85%]'],
-                ['imagen' => 'images/ui/backgrounds/Baner nitro.jpg', 'titulo' => 'CORRE MÁS RÁPIDO QUE NUNCA.', 'frase' => 'PUMA NITRO · VELOCIDAD EXPLOSIVA', 'posicion' => 'object-[70%_center] max-md:object-[78%_center]', 'logo' => 'images/brands/puma-logo.png'],
             ],
         ],
         'hombre' => [
             'subtitulo' => 'KIXA MEN',
             'overlay' => 'bg-linear-to-r from-black/75 via-black/35 to-transparent',
             'slides' => [
-                // Agrega otra imagen aquí para que rote
                 ['imagen' => 'images/banners/hombre/hombrebaner.webp', 'titulo' => 'ACTITUD Y EXCLUSIVIDAD.', 'frase' => 'ZAPATILLAS URBANAS Y CLÁSICOS QUE DESTACAN.', 'posicion' => 'object-center'],
+                ['imagen' => 'images/banners/hombre/bnaer-honbre.webp', 'titulo' => 'CLÁSICOS QUE NUNCA FALLAN.', 'frase' => 'SILUETAS ICÓNICAS PARA TU ESTILO URBANO.', 'posicion' => 'object-[80%_center] max-md:object-[85%_center]'],
             ],
         ],
     ];
@@ -50,17 +54,17 @@ class CatalogoController extends Controller
     private const ANCLA = '#zona-catalogo';
 
     private const TITULOS = [
-        'hombre'  => 'Zapatillas Hombre',
-        'mujer'   => 'Zapatillas Mujer',
-        'ninos'   => 'Zapatillas Niños',
+        'hombre' => 'Zapatillas Hombre',
+        'mujer' => 'Zapatillas Mujer',
+        'ninos' => 'Zapatillas Niños',
         'deporte' => 'Calzado Deportivo',
     ];
 
     private const ORDENES = [
-        'destacados'  => 'Destacados',
-        'precio_asc'  => 'Precio: menor a mayor',
+        'destacados' => 'Destacados',
+        'precio_asc' => 'Precio: menor a mayor',
         'precio_desc' => 'Precio: mayor a menor',
-        'nuevo'       => 'Lo más nuevo',
+        'nuevo' => 'Lo más nuevo',
     ];
 
     private const POR_PAGINA = 12;
@@ -70,10 +74,10 @@ class CatalogoController extends Controller
     public function index(Request $request, $categoria = 'todos')
     {
         $subcategoria = $request->query('sub');
-        $marca        = $request->query('marca');
-        $talla        = $request->query('talla');
-        $orden        = array_key_exists($request->query('orden'), self::ORDENES) ? $request->query('orden') : 'destacados';
-        $buscar       = $this->limpiarBusqueda((string) $request->query('buscar'));
+        $marca = $request->query('marca');
+        $talla = $request->query('talla');
+        $orden = array_key_exists($request->query('orden'), self::ORDENES) ? $request->query('orden') : 'destacados';
+        $buscar = $this->limpiarBusqueda((string) $request->query('buscar'));
 
         // 404 si la categoría no existe o está inactiva
         $catObj = ($categoria && $categoria !== 'todos')
@@ -88,9 +92,9 @@ class CatalogoController extends Controller
                 $palabra = addcslashes($palabra, '%_\\');
                 $base->where(function ($q) use ($palabra) {
                     $q->where('nombre', 'like', "%{$palabra}%")
-                      ->orWhere('marca', 'like', "%{$palabra}%")
-                      ->orWhere('sku', 'like', "%{$palabra}%")
-                      ->orWhereHas('categoria', fn ($c) => $c->where('nombre', 'like', "%{$palabra}%"));
+                        ->orWhere('marca', 'like', "%{$palabra}%")
+                        ->orWhere('sku', 'like', "%{$palabra}%")
+                        ->orWhereHas('categoria', fn ($c) => $c->where('nombre', 'like', "%{$palabra}%"));
                 });
             }
         } elseif ($catObj) {
@@ -98,7 +102,7 @@ class CatalogoController extends Controller
         }
 
         $marcasDisponibles = (clone $base)->distinct()->orderBy('marca')->pluck('marca')->all();
-        $subsDisponibles   = (clone $base)->whereNotNull('subcategoria')->distinct()->orderBy('subcategoria')->pluck('subcategoria')->all();
+        $subsDisponibles = (clone $base)->whereNotNull('subcategoria')->distinct()->orderBy('subcategoria')->pluck('subcategoria')->all();
         $tallasDisponibles = ProductoTalla::whereIn('producto_id', (clone $base)->select('id'))
             ->where('stock', '>', 0)->distinct()->orderBy('talla')->pluck('talla')
             ->map(fn ($t) => $this->formatoTalla($t))->unique()->values()->all();
@@ -118,43 +122,44 @@ class CatalogoController extends Controller
         }
 
         match ($orden) {
-            'precio_asc'  => $query->orderBy('precio'),
+            'precio_asc' => $query->orderBy('precio'),
             'precio_desc' => $query->orderByDesc('precio'),
-            'nuevo'       => $query->latest('id'),
-            default       => $query->orderByDesc('destacado')->orderBy('nombre'),
+            'nuevo' => $query->latest('id'),
+            default => $query->orderByDesc('destacado')->orderBy('nombre'),
         };
 
         // Pagina de 12 conservando filtros y ancla
         $productos = $query->paginate(self::POR_PAGINA)->withQueryString()->fragment(ltrim(self::ANCLA, '#'));
 
         $bannerActual = self::BANNERS[strtolower($categoria ?? 'todos')] ?? self::BANNERS['hombre'];
+        $bannerActual['slides'] = $this->enlacesBanner($bannerActual['slides'], $catObj);
 
         $titulo = $buscar !== ''
-            ? 'Resultados para "' . $buscar . '"'
-            : ($catObj ? self::TITULOS[$catObj->slug] ?? 'Zapatillas ' . $catObj->nombre : 'Todas las zapatillas');
+            ? 'Resultados para "'.$buscar.'"'
+            : ($catObj ? self::TITULOS[$catObj->slug] ?? 'Zapatillas '.$catObj->nombre : 'Todas las zapatillas');
 
         $mostrarCategoria = ! $catObj || ! in_array($catObj->slug, ['hombre', 'mujer', 'ninos'], true) || $buscar !== '';
 
         $filtrosCategoria = Categoria::where('activo', true)->orderBy('id')->get()->map(fn ($c) => [
             'etiqueta' => $c->nombre,
-            'activo'   => $catObj?->id === $c->id && $buscar === '',
-            'url'      => route('catalogo', array_merge(['categoria' => $c->slug], $request->except(['buscar', 'marca', 'sub', 'talla', 'page']))) . self::ANCLA,
+            'activo' => $catObj?->id === $c->id && $buscar === '',
+            'url' => route('catalogo', array_merge(['categoria' => $c->slug], $request->except(['buscar', 'marca', 'sub', 'talla', 'page']))).self::ANCLA,
         ])->prepend([
             'etiqueta' => 'Todos',
-            'activo'   => ! $catObj && $buscar === '',
-            'url'      => route('catalogo', ['categoria' => 'todos'] + $request->only('orden')) . self::ANCLA,
+            'activo' => ! $catObj && $buscar === '',
+            'url' => route('catalogo', ['categoria' => 'todos'] + $request->only('orden')).self::ANCLA,
         ])->all();
 
         $filtrosMarca = $this->filtros($request, $categoria, 'marca', $marcasDisponibles);
-        $filtrosSub   = $this->filtros($request, $categoria, 'sub', $subsDisponibles, fn ($s) => Producto::nombreSubcategoria($s));
+        $filtrosSub = $this->filtros($request, $categoria, 'sub', $subsDisponibles, fn ($s) => Producto::nombreSubcategoria($s));
         $filtrosTalla = $this->filtros($request, $categoria, 'talla', $tallasDisponibles);
 
-        $ordenes          = self::ORDENES;
+        $ordenes = self::ORDENES;
         // Al cambiar el orden o un filtro se vuelve a la página 1 (sin ?page).
-        $parametrosOrden  = $request->except(['orden', 'page']);
+        $parametrosOrden = $request->except(['orden', 'page']);
 
-        $hayFiltros       = (bool) ($marca || $subcategoria || $talla || $buscar !== '');
-        $urlLimpiar       = route('catalogo', ['categoria' => $categoria] + $request->only('orden')) . self::ANCLA;
+        $hayFiltros = (bool) ($marca || $subcategoria || $talla || $buscar !== '');
+        $urlLimpiar = route('catalogo', ['categoria' => $categoria] + $request->only('orden')).self::ANCLA;
 
         $vista = view('cliente.catalogo', compact(
             'productos', 'categoria', 'subcategoria', 'marca', 'talla', 'buscar', 'orden', 'titulo',
@@ -175,10 +180,10 @@ class CatalogoController extends Controller
             ->where('sku', $sku)->firstOrFail();
 
         return response()->json([
-            'sku'    => $producto->sku,
+            'sku' => $producto->sku,
             'nombre' => $producto->nombre,
             'precio' => (float) $producto->precio,
-            'tipo'   => $producto->tipo_calzado . ' • ' . $producto->categoria?->nombre,
+            'tipo' => $producto->tipo_calzado.' • '.$producto->categoria?->nombre,
             'tallas' => $producto->tallas->map(fn ($t) => $this->formatoTalla($t->talla))->values(),
         ]);
     }
@@ -230,6 +235,32 @@ class CatalogoController extends Controller
         return view('cliente.producto', compact('producto', 'recomendados', 'guiaTallas', 'ultimasUnidades', 'reglaEnvio'));
     }
 
+    // Asigna botón y enlace real a cada slide
+    private function enlacesBanner(array $slides, ?Categoria $catObj): array
+    {
+        $marcas = array_values(array_unique(array_filter(array_column($slides, 'marca'))));
+        $base = Producto::activos()->whereHas('categoria', fn ($c) => $c->where('activo', true))->whereIn('marca', $marcas);
+
+        // Marcas con productos en la categoría y en toda la tienda
+        $enCategoria = $marcas && $catObj ? (clone $base)->where('categoria_id', $catObj->id)->distinct()->pluck('marca')->all() : [];
+        $enTienda = $marcas ? (clone $base)->distinct()->pluck('marca')->all() : [];
+
+        return array_map(function ($slide) use ($catObj, $enCategoria, $enTienda) {
+            $marca = $slide['marca'] ?? null;
+            $slide['cta'] ??= $marca ? 'Ver modelo' : 'Ver colección';
+
+            // Sin marca: baja a la grilla de la misma página
+            $slide['enlace'] = match (true) {
+                ! $marca => self::ANCLA,
+                in_array($marca, $enCategoria, true) => route('catalogo', ['categoria' => $catObj->slug, 'marca' => $marca]).self::ANCLA,
+                in_array($marca, $enTienda, true) => route('catalogo', ['categoria' => 'todos', 'marca' => $marca]).self::ANCLA,
+                default => null,
+            };
+
+            return $slide;
+        }, $slides);
+    }
+
     private function filtros(Request $request, ?string $categoria, string $parametro, array $valores, ?callable $etiqueta = null): array
     {
         return array_map(function ($valor) use ($request, $categoria, $parametro, $etiqueta) {
@@ -244,8 +275,8 @@ class CatalogoController extends Controller
 
             return [
                 'etiqueta' => $etiqueta ? $etiqueta($valor) : $valor,
-                'activo'   => $activo,
-                'url'      => route('catalogo', array_merge(['categoria' => $categoria], $params)) . self::ANCLA,
+                'activo' => $activo,
+                'url' => route('catalogo', array_merge(['categoria' => $categoria], $params)).self::ANCLA,
             ];
         }, $valores);
     }
@@ -253,7 +284,7 @@ class CatalogoController extends Controller
     // Recorta la búsqueda a 80 caracteres y 6 palabras
     private function limpiarBusqueda(string $texto): string
     {
-        $texto    = mb_substr(trim(preg_replace('/\s+/u', ' ', $texto)), 0, 80);
+        $texto = mb_substr(trim(preg_replace('/\s+/u', ' ', $texto)), 0, 80);
         $palabras = array_slice(array_filter(explode(' ', $texto), fn ($p) => $p !== ''), 0, 6);
 
         return implode(' ', $palabras);

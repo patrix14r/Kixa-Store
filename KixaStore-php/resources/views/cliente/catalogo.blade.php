@@ -20,16 +20,19 @@
                     <div class="max-w-[660px] [text-shadow:0_2px_18px_rgba(0,0,0,0.35)]">
                         {{-- Logo de marca en blanco o etiqueta --}}
                         @if (! empty($slide['logo']))
-                            <img src="{{ asset($slide['logo']) }}" alt="" class="h-10 w-auto brightness-0 invert max-md:h-8">
+                            <img src="{{ asset($slide['logo']) }}" alt="{{ $slide['marca'] ?? '' }}" class="h-10 w-auto brightness-0 invert drop-shadow-[0_2px_10px_rgba(0,0,0,0.45)] max-md:h-8">
                         @else
                             <span class="block text-[12px] font-semibold tracking-[0.28em] text-white/75">{{ $bannerActual['subtitulo'] }}</span>
                         @endif
                         <h2 class="mt-3 text-[58px] leading-[0.95] font-black tracking-tight text-balance uppercase max-escritorio:text-[44px] max-md:text-[32px]">{{ $slide['titulo'] }}</h2>
                         <p class="mt-4 text-[15px] font-semibold tracking-[0.14em] text-white/85 uppercase max-md:mt-3 max-md:text-[12px]">{{ $slide['frase'] }}</p>
-                        <a href="#zona-catalogo" class="mt-7 inline-flex items-center gap-2.5 rounded-sm bg-white px-7 py-3.5 text-[13px] font-bold tracking-[0.16em] text-black uppercase transition-colors duration-200 [text-shadow:none] hover:bg-zinc-200 max-md:mt-5">
-                            Ver colección
-                            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6"/></svg>
-                        </a>
+                        {{-- Botón solo con enlace válido --}}
+                        @if ($slide['enlace'])
+                            <a href="{{ $slide['enlace'] }}" class="mt-7 inline-flex items-center gap-2.5 rounded-sm bg-white px-7 py-3.5 text-[13px] font-bold tracking-[0.16em] text-black uppercase transition-colors duration-200 [text-shadow:none] hover:bg-zinc-200 max-md:mt-5">
+                                {{ $slide['cta'] }}
+                                <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6"/></svg>
+                            </a>
+                        @endif
                     </div>
                 </div>
             </div>

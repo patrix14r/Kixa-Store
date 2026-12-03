@@ -50,7 +50,7 @@
                 <input class="kx-auth-input" type="password" id="registerPasswordConfirm" name="password_confirmation" minlength="8" placeholder="Repite tu contraseña" autocomplete="new-password" required>
             </div>
 
-            <button type="submit" class="mt-2 inline-flex w-full cursor-pointer items-center justify-center gap-2 rounded-full bg-white px-[18px] py-3.5 text-[15px] font-semibold text-tinta transition-all duration-200 hover:-translate-y-px hover:bg-zinc-200 hover:shadow-[0_10px_24px_rgba(0,0,0,0.35)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white">
+            <button type="submit" class="mt-2 inline-flex w-full cursor-pointer items-center justify-center gap-2 rounded-full bg-white px-[18px] py-3.5 text-[15px] font-semibold text-zinc-950 transition-all duration-200 hover:-translate-y-px hover:bg-zinc-200 hover:shadow-[0_10px_24px_rgba(0,0,0,0.35)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white">
                 <i class="fa-solid fa-user-plus"></i> Crear cuenta
             </button>
 
