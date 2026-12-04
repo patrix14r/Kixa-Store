@@ -3,9 +3,9 @@
 
 <section class="relative isolate flex min-h-[calc(100vh_-_34px)] items-center overflow-hidden bg-noche pt-[calc(var(--spacing-navbar)_+_56px)] pb-14 max-escritorio:min-h-screen max-escritorio:pt-[92px] max-escritorio:pb-8">
     {{-- Fondo: Neymar bajo el header, sin cortes --}}
-    <img src="{{ asset('images/ui/backgrounds/login-ney.webp') }}" alt="" aria-hidden="true" fetchpriority="high" decoding="async"
-         class="absolute inset-x-0 top-navbar -z-20 h-[calc(100%_-_var(--spacing-navbar))] w-full object-cover object-[28%_top] saturate-[0.75] brightness-[0.85] max-escritorio:top-[60px] max-escritorio:h-[calc(100%_-_60px)] lg:object-[left_top]">
-    <div aria-hidden="true" class="absolute inset-0 -z-10 bg-black/70 lg:bg-transparent lg:bg-linear-to-r lg:from-black/40 lg:via-black/65 lg:to-zinc-950/90"></div>
+    <img src="{{ asset('images/ui/backgrounds/neylogin.webp') }}" alt="" aria-hidden="true" fetchpriority="high" decoding="async"
+         class="absolute top-navbar left-0 -z-20 h-[calc(100%_-_var(--spacing-navbar))] w-full object-cover object-[28%_top] saturate-[0.75] brightness-100 max-escritorio:top-[60px] max-escritorio:h-[calc(100%_-_60px)] lg:left-0 lg:w-full lg:object-contain lg:object-left">
+    <div aria-hidden="true" class="absolute inset-0 -z-10 bg-black/70 lg:bg-transparent lg:bg-linear-to-r lg:from-black/15 lg:via-black/40 lg:to-zinc-950/90"></div>
 
     {{-- Contenedor centrado; tarjeta al centro-derecha --}}
     <div class="mx-auto flex w-full max-w-5xl justify-center px-6 max-[460px]:px-4 lg:justify-end">
