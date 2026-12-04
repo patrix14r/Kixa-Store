@@ -10,10 +10,8 @@ const contenedor = document.getElementById("carrito");
 const subtotalBox = document.getElementById("subtotal");
 const totalBox = document.getElementById("total");
 const cantidadProductos = document.getElementById("cantidad-productos");
-const modal = document.getElementById("modal");
 const contenidoPago = document.getElementById("contenido-pago");
 const alerta = document.getElementById("alerta");
-const mensajeAlerta = document.getElementById("mensaje-alerta");
 
 const avisar = (mensaje, tipo = "error") => (typeof kxToast === "function" ? kxToast(mensaje, tipo) : console.warn(mensaje));
 const soles = (n) => `S/ ${Number(n || 0).toFixed(2)}`;
@@ -345,38 +343,6 @@ function quitarFavorito(i, idContenedor, limite) {
     renderFavoritos(idContenedor, limite);
     mostrarCarrito();
 }
-
-// Abre el modal de checkout
-function abrirModal() {
-    if (carrito.length === 0) {
-        avisar("Tu carrito está vacío. Agrega productos antes de continuar.");
-        return;
-    }
-
-    const sesion = localStorage.getItem("usuarioLogueado");
-    if (!sesion) {
-        avisar("Debes iniciar sesión antes de realizar la compra.");
-        window.location.href = "/login";
-        return;
-    }
-
-    if (modal) {
-        modal.style.display = "flex";
-        if (contenidoPago) contenidoPago.innerHTML = "";
-    }
-}
-
-// Cierra el modal de checkout
-function cerrarModal() {
-    if (modal) modal.style.display = "none";
-}
-
-// Cierra al hacer clic afuera
-window.addEventListener("click", function(event) {
-    if (event.target === modal) {
-        cerrarModal();
-    }
-});
 
 // Métodos de pago del modal
 const CLASE_PAGO = "mt-[18px] max-w-full min-w-0 rounded-[14px] bg-perla p-5 [&>p]:text-[14px] [&>p]:leading-[1.6] [&>p]:text-suave [&_label]:mt-3 [&_label]:mb-1.5 [&_label]:block [&_label]:text-[13px] [&_label]:text-suave";
@@ -777,9 +743,8 @@ function enviarPedido(metodo, direccion, dniInput, telInput, tarjeta) {
             return;
         }
         if (response.ok && data.exito) {
-            cerrarModal();
             if (contenidoPago) contenidoPago.innerHTML = "";
-            
+
             // Vacía el carrito y actualiza el contador
             vaciarCarritoCompleto();
             if (typeof actualizarBadgesHeader === "function") {
@@ -816,20 +781,9 @@ function vaciarCarritoCompleto() {
     } catch (e) { /* almacenamiento bloqueado */ }
 }
 
-// Muestra la alerta de confirmación
-function mostrarAlerta(mensaje) {
-    if (mensajeAlerta) mensajeAlerta.innerHTML = mensaje;
-    if (alerta) alerta.style.display = "flex";
-
-    carrito = [];
-    localStorage.setItem("carrito", JSON.stringify([]));
-    mostrarCarrito();
-}
-
 // Cierra la alerta
 function cerrarAlerta() {
     if (alerta) alerta.style.display = "none";
-    cerrarModal();
 }
 
 // Confirmación al salir sin pagar

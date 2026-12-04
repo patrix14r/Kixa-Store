@@ -18,9 +18,11 @@ class MarcaController extends Controller
     public function index(Request $request)
     {
         $buscar = trim((string) $request->query('buscar', ''));
+        // Escapa comodines % y _ del LIKE
+        $patron = addcslashes($buscar, '%_\\');
 
         $marcas = Marca::withCount('productos')
-            ->when($buscar !== '', fn ($q) => $q->where('nombre', 'like', "%{$buscar}%"))
+            ->when($buscar !== '', fn ($q) => $q->where('nombre', 'like', "%{$patron}%"))
             ->orderBy('nombre')
             ->paginate(10)
             ->withQueryString();
@@ -91,8 +93,8 @@ class MarcaController extends Controller
     private function validar(Request $request, ?Marca $marca = null): array
     {
         $datos = $request->validate([
-            'nombre'       => ['required', 'string', 'max:50', Rule::unique('marcas', 'nombre')->ignore($marca)],
-            'logo_archivo' => ['nullable', 'image', 'max:2048'],
+            'nombre' => ['required', 'string', 'max:50', Rule::unique('marcas', 'nombre')->ignore($marca)],
+            'logo_archivo' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
         ], [], ['logo_archivo' => 'logo']);
 
         $datos['slug'] = Str::slug($datos['nombre']);
@@ -111,9 +113,9 @@ class MarcaController extends Controller
 
         if ($request->hasFile('logo_archivo')) {
             $archivo = $request->file('logo_archivo');
-            $nombre = $datos['slug'] . '-' . now()->timestamp . '.' . $archivo->extension();
+            $nombre = $datos['slug'].'-'.now()->timestamp.'.'.$archivo->extension();
             $archivo->move(public_path('images/brands'), $nombre);
-            $datos['logo'] = 'images/brands/' . $nombre;
+            $datos['logo'] = 'images/brands/'.$nombre;
         }
 
         unset($datos['logo_archivo']);

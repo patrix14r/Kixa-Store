@@ -121,14 +121,6 @@
             </div>
         </div>
     </div>
-
-    <div id="alerta" class="fixed inset-0 z-2000 items-center justify-center bg-[rgba(10,10,14,0.35)] backdrop-blur-[10px]" style="display: none;">
-        <div class="w-[min(420px,90vw)] rounded-2xl bg-white p-7 text-center text-tinta">
-            <h2 class="text-[1.5em] font-bold">¡Pedido confirmado!</h2>
-            <p id="mensaje-alerta" class="mt-2.5 mb-[18px] text-suave"></p>
-            <a href="{{ route('home') }}" class="mt-2 flex w-full cursor-pointer items-center justify-center rounded-full border-none bg-tinta p-[18px] text-[16px] font-medium text-white transition-colors duration-200 hover:bg-[#333]">Volver a la tienda</a>
-        </div>
-    </div>
 @endsection
 
 @push('scripts')

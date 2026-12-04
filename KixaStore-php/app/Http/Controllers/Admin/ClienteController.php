@@ -14,13 +14,15 @@ class ClienteController extends Controller
     public function index(Request $request)
     {
         $buscar = trim((string) $request->query('buscar'));
+        // Escapa comodines % y _ del LIKE
+        $patron = addcslashes($buscar, '%_\\');
 
         $clientes = User::role('cliente')
             ->withCount('pedidos')
             ->when($buscar, fn ($q) => $q->where(fn ($sub) => $sub
-                ->where('name', 'like', "%{$buscar}%")
-                ->orWhere('email', 'like', "%{$buscar}%")
-                ->orWhere('dni', 'like', "%{$buscar}%")))
+                ->where('name', 'like', "%{$patron}%")
+                ->orWhere('email', 'like', "%{$patron}%")
+                ->orWhere('dni', 'like', "%{$patron}%")))
             ->latest()
             ->paginate(15)
             ->withQueryString();
@@ -52,12 +54,12 @@ class ClienteController extends Controller
         abort_if($cliente->esAdmin(), 404);
 
         $datos = $request->validate([
-            'name'     => ['required', 'string', 'max:100'],
-            'email'    => ['required', 'email', Rule::unique('users', 'email')->ignore($cliente)],
-            'dni'      => ['nullable', 'regex:/^[0-9]{8}$/'],
+            'name' => ['required', 'string', 'max:100'],
+            'email' => ['required', 'email', Rule::unique('users', 'email')->ignore($cliente)],
+            'dni' => ['nullable', 'regex:/^[0-9]{8}$/'],
             'telefono' => ['nullable', 'regex:/^[0-9]{9}$/'],
         ], [
-            'dni.regex'      => 'El DNI debe tener exactamente 8 dígitos.',
+            'dni.regex' => 'El DNI debe tener exactamente 8 dígitos.',
             'telefono.regex' => 'El celular debe tener exactamente 9 dígitos.',
         ]);
 

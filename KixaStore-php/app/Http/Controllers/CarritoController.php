@@ -36,7 +36,7 @@ class CarritoController extends Controller
     public function validar(Request $request)
     {
         $datos = $request->validate([
-            'items'      => ['present', 'array', 'max:30'],
+            'items' => ['present', 'array', 'max:30'],
             'items.*.id' => ['required', 'alpha_dash:ascii', 'max:40'],
         ]);
 
@@ -50,14 +50,14 @@ class CarritoController extends Controller
             ->keyBy('sku');
 
         return response()->json([
-            'max_por_talla'    => self::MAX_POR_TALLA,
+            'max_por_talla' => self::MAX_POR_TALLA,
             'ultimas_unidades' => ProductoTalla::ULTIMAS_UNIDADES,
             // Si no existe, disponible = false
             'productos' => $skus->mapWithKeys(fn ($sku) => [$sku => $productos->has($sku) ? [
                 'disponible' => true,
-                'nombre'     => $productos[$sku]->nombre,
-                'precio'     => (float) $productos[$sku]->precio,
-                'tallas'     => $productos[$sku]->tallas
+                'nombre' => $productos[$sku]->nombre,
+                'precio' => (float) $productos[$sku]->precio,
+                'tallas' => $productos[$sku]->tallas
                     ->map(fn ($t) => ['talla' => $t->talla_etiqueta, 'stock' => $t->stock])
                     ->values(),
             ] : ['disponible' => false]]),
@@ -67,7 +67,7 @@ class CarritoController extends Controller
     // Prepara el checkout con token único
     public function checkout()
     {
-        if (!Auth::check()) {
+        if (! Auth::check()) {
             return redirect()->guest(route('login', ['redirect' => 'checkout']))->with('error', 'Debes iniciar sesión para proceder al pago.');
         }
 
@@ -91,7 +91,7 @@ class CarritoController extends Controller
     // Registra el pedido y descuenta stock
     public function procesar(Request $request)
     {
-        if (!Auth::check()) {
+        if (! Auth::check()) {
             if ($request->expectsJson() || $request->ajax()) {
                 return response()->json([
                     'exito' => false,
@@ -99,6 +99,7 @@ class CarritoController extends Controller
                     'redirect_url' => route('login'),
                 ], 401);
             }
+
             return redirect()->route('login')->with('error', 'Inicia sesión para finalizar tu compra.');
         }
 
@@ -106,6 +107,7 @@ class CarritoController extends Controller
             if ($request->expectsJson() || $request->ajax()) {
                 return response()->json(['exito' => false, 'mensaje' => self::MENSAJE_ADMIN], 403);
             }
+
             return redirect()->route('carrito')->with('error', self::MENSAJE_ADMIN);
         }
 
@@ -116,35 +118,36 @@ class CarritoController extends Controller
 
         // Valida datos de pago y del carrito
         $request->validate([
-            'metodo_pago'      => ['required', Rule::in(self::METODOS_PAGO)],
-            'tarjeta_numero'   => ['exclude_unless:metodo_pago,Tarjeta', 'bail', 'required', 'regex:/^[0-9]{16}$/',
+            'metodo_pago' => ['required', Rule::in(self::METODOS_PAGO)],
+            'tarjeta_numero' => ['exclude_unless:metodo_pago,Tarjeta', 'bail', 'required', 'regex:/^[0-9]{16}$/',
                 fn ($campo, $valor, $falla) => self::pasaLuhn($valor) || $falla('El número de tarjeta no es válido.')],
-            'tarjeta_titular'  => ['exclude_unless:metodo_pago,Tarjeta', 'bail', 'required', 'string', 'min:3', 'max:100', "regex:/^[\pL\s.'-]+$/u"],
+            'tarjeta_titular' => ['exclude_unless:metodo_pago,Tarjeta', 'bail', 'required', 'string', 'min:3', 'max:100', "regex:/^[\pL\s.'-]+$/u"],
             'tarjeta_vencimiento' => ['exclude_unless:metodo_pago,Tarjeta', 'bail', 'required', 'regex:/^(0[1-9]|1[0-2])\/[0-9]{2}$/',
                 fn ($campo, $valor, $falla) => self::tarjetaVigente($valor) || $falla('La tarjeta está vencida.')],
-            'tarjeta_cvv'      => ['exclude_unless:metodo_pago,Tarjeta', 'bail', 'required', 'regex:/^[0-9]{3,4}$/'],
-            'direccion_envio'  => ['nullable', 'string', 'max:255'],
-            'dni'              => ['nullable', 'regex:/^[0-9]{8}$/'],
-            'telefono'         => ['nullable', 'regex:/^[0-9]{9}$/'],
-            'token_compra'     => ['required', 'string'],
-            'items'            => ['required', 'array', 'min:1', 'max:30'],
-            'items.*.id'       => ['required'],
-            'items.*.talla'    => ['required', 'numeric', 'min:1'],
+            'tarjeta_cvv' => ['exclude_unless:metodo_pago,Tarjeta', 'bail', 'required', 'regex:/^[0-9]{3,4}$/'],
+            'direccion_envio' => ['nullable', 'string', 'max:255'],
+            'dni' => ['nullable', 'regex:/^[0-9]{8}$/'],
+            'telefono' => ['nullable', 'regex:/^[0-9]{9}$/'],
+            'token_compra' => ['required', 'string'],
+            'items' => ['required', 'array', 'min:1', 'max:30'],
+            // Solo SKU, nunca el id interno
+            'items.*.id' => ['required', 'alpha_dash:ascii', 'max:40'],
+            'items.*.talla' => ['required', 'numeric', 'min:1'],
             'items.*.cantidad' => ['required', 'integer', 'min:1', 'max:10'],
         ], [
-            'metodo_pago.in'               => 'Elige Tarjeta o Contraentrega como método de pago.',
-            'tarjeta_numero.required'      => 'Ingresa el número de tu tarjeta.',
-            'tarjeta_numero.regex'         => 'El número de tarjeta debe tener 16 dígitos.',
-            'tarjeta_titular.required'     => 'Ingresa el nombre del titular de la tarjeta.',
-            'tarjeta_titular.regex'        => 'El titular solo puede contener letras y espacios.',
+            'metodo_pago.in' => 'Elige Tarjeta o Contraentrega como método de pago.',
+            'tarjeta_numero.required' => 'Ingresa el número de tu tarjeta.',
+            'tarjeta_numero.regex' => 'El número de tarjeta debe tener 16 dígitos.',
+            'tarjeta_titular.required' => 'Ingresa el nombre del titular de la tarjeta.',
+            'tarjeta_titular.regex' => 'El titular solo puede contener letras y espacios.',
             'tarjeta_vencimiento.required' => 'Ingresa la fecha de vencimiento.',
-            'tarjeta_vencimiento.regex'    => 'El vencimiento debe tener el formato MM/AA.',
-            'tarjeta_cvv.required'         => 'Ingresa el CVV de tu tarjeta.',
-            'tarjeta_cvv.regex'            => 'El CVV debe tener 3 o 4 dígitos.',
-            'items.required'         => 'El carrito está vacío.',
-            'items.*.cantidad.min'   => 'La cantidad mínima por producto es 1.',
+            'tarjeta_vencimiento.regex' => 'El vencimiento debe tener el formato MM/AA.',
+            'tarjeta_cvv.required' => 'Ingresa el CVV de tu tarjeta.',
+            'tarjeta_cvv.regex' => 'El CVV debe tener 3 o 4 dígitos.',
+            'items.required' => 'El carrito está vacío.',
+            'items.*.cantidad.min' => 'La cantidad mínima por producto es 1.',
             'items.*.cantidad.integer' => 'La cantidad debe ser un número entero.',
-            'token_compra.required'  => 'La sesión de pago expiró. Vuelve a abrir el checkout.',
+            'token_compra.required' => 'La sesión de pago expiró. Vuelve a abrir el checkout.',
         ]);
 
         if (! hash_equals((string) session()->pull('checkout_token'), (string) $request->input('token_compra'))) {
@@ -164,11 +167,9 @@ class CarritoController extends Controller
 
                 foreach ($items as $item) {
                     $cantidad = (int) $item['cantidad'];
-                    $talla    = (float) $item['talla'];
+                    $talla = (float) $item['talla'];
 
-                    $prod = Producto::activos()
-                        ->where(fn ($q) => $q->where('sku', $item['id'])->orWhere('id', is_numeric($item['id']) ? (int) $item['id'] : 0))
-                        ->first();
+                    $prod = Producto::activos()->where('sku', (string) $item['id'])->first();
                     if (! $prod) {
                         throw new \DomainException('Uno de los productos ya no está disponible.');
                     }
@@ -177,10 +178,10 @@ class CarritoController extends Controller
                     $yaReservado = $tallaRecord ? ($reservadoPorTalla[$tallaRecord->id] ?? 0) : 0;
                     // Máximo 10 pares por talla
                     if ($yaReservado + $cantidad > self::MAX_POR_TALLA) {
-                        throw new \DomainException("Máximo " . self::MAX_POR_TALLA . " pares de {$prod->nombre} por talla.");
+                        throw new \DomainException('Máximo '.self::MAX_POR_TALLA." pares de {$prod->nombre} por talla.");
                     }
                     if (! $tallaRecord || $tallaRecord->stock < $yaReservado + $cantidad) {
-                        throw new \DomainException("Stock insuficiente de {$prod->nombre} en talla " . rtrim(rtrim(number_format($talla, 1), '0'), '.') . '.');
+                        throw new \DomainException("Stock insuficiente de {$prod->nombre} en talla ".rtrim(rtrim(number_format($talla, 1), '0'), '.').'.');
                     }
                     $reservadoPorTalla[$tallaRecord->id] = $yaReservado + $cantidad;
 
@@ -189,12 +190,12 @@ class CarritoController extends Controller
                     $subtotal += $lineaSubtotal;
 
                     $lineasProcesadas[] = [
-                        'producto_id'     => $prod->id,
-                        'talla'           => $talla,
-                        'cantidad'        => $cantidad,
+                        'producto_id' => $prod->id,
+                        'talla' => $talla,
+                        'cantidad' => $cantidad,
                         'precio_unitario' => $precio,
-                        'subtotal'        => $lineaSubtotal,
-                        'talla_record'    => $tallaRecord,
+                        'subtotal' => $lineaSubtotal,
+                        'talla_record' => $tallaRecord,
                     ];
                 }
 
@@ -211,33 +212,33 @@ class CarritoController extends Controller
                 $igv = round($total * 0.18 / 1.18, 2);
                 $subtotal = round($total - $igv, 2);
 
-                $codigoOrden = 'PED-' . strtoupper(Str::random(6));
+                $codigoOrden = 'PED-'.strtoupper(Str::random(6));
 
                 // Tarjeta queda Pagado, contraentrega Pendiente
                 $esTarjeta = $request->input('metodo_pago') === 'Tarjeta';
 
                 $pedido = Pedido::create([
-                    'user_id'         => Auth::id(),
-                    'codigo_orden'    => $codigoOrden,
-                    'subtotal'        => $subtotal,
-                    'igv'             => $igv,
-                    'costo_envio'     => $envio,
-                    'total'           => $total,
-                    'estado'          => $esTarjeta ? 'Pagado' : 'Pendiente',
+                    'user_id' => Auth::id(),
+                    'codigo_orden' => $codigoOrden,
+                    'subtotal' => $subtotal,
+                    'igv' => $igv,
+                    'costo_envio' => $envio,
+                    'total' => $total,
+                    'estado' => $esTarjeta ? 'Pagado' : 'Pendiente',
                     'direccion_envio' => $request->input('direccion_envio') ?: 'Entrega estándar / Tienda Kixa',
-                    'metodo_pago'     => $request->input('metodo_pago'),
+                    'metodo_pago' => $request->input('metodo_pago'),
                     // Solo se guardan los últimos 4 dígitos
                     'tarjeta_ultimos4' => $esTarjeta ? substr($request->input('tarjeta_numero'), -4) : null,
                 ]);
 
                 foreach ($lineasProcesadas as $linea) {
                     DetallePedido::create([
-                        'pedido_id'       => $pedido->id,
-                        'producto_id'     => $linea['producto_id'],
-                        'talla'           => $linea['talla'],
-                        'cantidad'        => $linea['cantidad'],
+                        'pedido_id' => $pedido->id,
+                        'producto_id' => $linea['producto_id'],
+                        'talla' => $linea['talla'],
+                        'cantidad' => $linea['cantidad'],
                         'precio_unitario' => $linea['precio_unitario'],
-                        'subtotal'        => $linea['subtotal'],
+                        'subtotal' => $linea['subtotal'],
                     ]);
 
                     $linea['talla_record']->decrement('stock', $linea['cantidad']);
@@ -248,20 +249,20 @@ class CarritoController extends Controller
 
             session()->forget('checkout_token');
             session()->flash('carrito_vaciado', true);
-            session()->flash('exito', '¡Tu pedido ' . $pedido->codigo_orden . ' ha sido confirmado y registrado con éxito!');
+            session()->flash('exito', '¡Tu pedido '.$pedido->codigo_orden.' ha sido confirmado y registrado con éxito!');
 
             if ($request->expectsJson() || $request->ajax()) {
                 return response()->json([
-                    'exito'        => true,
-                    'mensaje'      => '¡Pedido ' . $pedido->codigo_orden . ' registrado con éxito!',
+                    'exito' => true,
+                    'mensaje' => '¡Pedido '.$pedido->codigo_orden.' registrado con éxito!',
                     'codigo_orden' => $pedido->codigo_orden,
-                    'envio'        => number_format($pedido->costo_envio, 2),
-                    'total'        => number_format($pedido->total, 2),
+                    'envio' => number_format($pedido->costo_envio, 2),
+                    'total' => number_format($pedido->total, 2),
                     'redirect_url' => route('perfil', 'pedidos'),
                 ]);
             }
 
-            return redirect()->route('perfil', 'pedidos')->with('exito', '¡Tu pedido #' . $pedido->codigo_orden . ' se procesó exitosamente!');
+            return redirect()->route('perfil', 'pedidos')->with('exito', '¡Tu pedido #'.$pedido->codigo_orden.' se procesó exitosamente!');
 
         } catch (\DomainException $e) {
             session(['checkout_token' => $request->input('token_compra')]);
@@ -273,7 +274,7 @@ class CarritoController extends Controller
 
             if ($request->expectsJson() || $request->ajax()) {
                 return response()->json([
-                    'exito'   => false,
+                    'exito' => false,
                     'mensaje' => 'Ocurrió un error al procesar la compra. Inténtalo nuevamente.',
                 ], 500);
             }
@@ -318,8 +319,8 @@ class CarritoController extends Controller
     private function reglaEnvio(): array
     {
         return [
-            'costo'          => Pedido::COSTO_ENVIO,
-            'gratis_desde'   => Pedido::ENVIO_GRATIS_DESDE,
+            'costo' => Pedido::COSTO_ENVIO,
+            'gratis_desde' => Pedido::ENVIO_GRATIS_DESDE,
             'primera_compra' => Auth::check() ? Auth::user()->esPrimeraCompra() : null,
         ];
     }

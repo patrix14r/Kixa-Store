@@ -17,12 +17,15 @@ use Illuminate\Validation\Rule;
 class ProductoController extends Controller
 {
     private const TALLAS_ADULTO = [38, 39, 40, 41, 42, 43];
+
     private const TALLAS_NINO = [30, 31, 32, 33, 34, 35, 36];
 
     // Lista productos con filtros y stock
     public function index(Request $request)
     {
         $buscar = trim((string) $request->query('buscar'));
+        // Escapa comodines % y _ del LIKE
+        $patron = addcslashes($buscar, '%_\\');
         $categoriaSlug = $request->query('categoria');
         $marca = $request->query('marca');
         $estado = $request->query('estado');
@@ -30,11 +33,11 @@ class ProductoController extends Controller
 
         $productos = Producto::with(['categoria', 'proveedor'])
             ->withSum('tallas as stock_total', 'stock')
-            ->when($buscar, fn ($q) => $q->where(function ($sub) use ($buscar) {
-                $sub->where('nombre', 'like', "%{$buscar}%")
-                    ->orWhere('marca', 'like', "%{$buscar}%")
-                    ->orWhere('sku', 'like', "%{$buscar}%")
-                    ->orWhereHas('categoria', fn ($c) => $c->where('nombre', 'like', "%{$buscar}%"));
+            ->when($buscar, fn ($q) => $q->where(function ($sub) use ($patron) {
+                $sub->where('nombre', 'like', "%{$patron}%")
+                    ->orWhere('marca', 'like', "%{$patron}%")
+                    ->orWhere('sku', 'like', "%{$patron}%")
+                    ->orWhereHas('categoria', fn ($c) => $c->where('nombre', 'like', "%{$patron}%"));
             }))
             ->when($categoriaSlug, fn ($q) => $q->whereHas('categoria', fn ($c) => $c->where('slug', $categoriaSlug)))
             ->when($marca, fn ($q) => $q->where('marca', $marca))
@@ -115,14 +118,14 @@ class ProductoController extends Controller
     {
         $producto->update(['activo' => ! $producto->activo]);
 
-        return back()->with('exito', 'Estado de ' . $producto->nombre . ' actualizado.');
+        return back()->with('exito', 'Estado de '.$producto->nombre.' actualizado.');
     }
 
     // Enlaces del aviso tras guardar
     private function enlacesProducto(Producto $producto): array
     {
         return [
-            'nombre'     => $producto->nombre,
+            'nombre' => $producto->nombre,
             'url_tienda' => $producto->activo ? route('producto.detalle', $producto->sku) : null,
             'url_editar' => route('admin.productos.edit', $producto),
         ];
@@ -132,9 +135,9 @@ class ProductoController extends Controller
     private function opciones(Producto $producto): array
     {
         return [
-            'categorias'  => Categoria::orderBy('nombre')->get(),
+            'categorias' => Categoria::orderBy('nombre')->get(),
             'proveedores' => Proveedor::where('activo', true)->orderBy('razon_social')->get(),
-            'marcas'      => Marca::where('activo', true)->orWhere('id', $producto->marca_id)->orderBy('nombre')->get(),
+            'marcas' => Marca::where('activo', true)->orWhere('id', $producto->marca_id)->orderBy('nombre')->get(),
             'subcategorias' => Producto::SUBCATEGORIAS,
         ];
     }
@@ -143,31 +146,35 @@ class ProductoController extends Controller
     private function validar(Request $request, ?Producto $producto = null): array
     {
         $datos = $request->validate([
-            'categoria_id'      => ['required', 'exists:categorias,id'],
-            'proveedor_id'      => ['nullable', 'exists:proveedores,id'],
-            'marca_id'          => ['required', Rule::exists('marcas', 'id')->where(fn ($q) => $q->where('activo', true)->orWhere('id', $producto?->marca_id))],
-            'nombre'            => ['required', 'string', 'max:120'],
+            'categoria_id' => ['required', 'exists:categorias,id'],
+            'proveedor_id' => ['nullable', 'exists:proveedores,id'],
+            'marca_id' => ['required', Rule::exists('marcas', 'id')->where(fn ($q) => $q->where('activo', true)->orWhere('id', $producto?->marca_id))],
+            'nombre' => ['required', 'string', 'max:120'],
             // Solo disciplinas de la lista
-            'subcategoria'      => ['nullable', Rule::in(array_keys(Producto::SUBCATEGORIAS))],
-            'sku'               => ['nullable', 'string', 'max:30', 'alpha_dash', Rule::unique('productos', 'sku')->ignore($producto)],
+            'subcategoria' => ['nullable', Rule::in(array_keys(Producto::SUBCATEGORIAS))],
+            'sku' => ['nullable', 'string', 'max:30', 'alpha_dash', Rule::unique('productos', 'sku')->ignore($producto)],
             // Precio dentro del rango de decimal(10,2)
-            'precio'            => ['required', 'numeric', 'min:0.01', 'max:99999.99'],
-            'descripcion'       => ['nullable', 'string'],
-            'imagen_archivo'    => ['nullable', 'image', 'max:2048'],
-            'imagen'            => ['nullable', 'string', 'max:255'],
-            'galeria_archivos'  => ['nullable', 'array', 'max:6'],
-            'galeria_archivos.*' => ['image', 'max:2048'],
-            'galeria_quitar'    => ['nullable', 'array'],
+            'precio' => ['required', 'numeric', 'min:0.01', 'max:99999.99'],
+            'descripcion' => ['nullable', 'string', 'max:5000'],
+            'imagen_archivo' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
+            // Solo rutas locales dentro de images/
+            'imagen' => ['nullable', 'string', 'max:255', 'regex:/^images\/[A-Za-z0-9\/_.-]+\.(jpe?g|png|webp)$/i', 'not_regex:/\.\./'],
+            'galeria_archivos' => ['nullable', 'array', 'max:6'],
+            'galeria_archivos.*' => ['image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
+            'galeria_quitar' => ['nullable', 'array'],
+            'galeria_quitar.*' => ['string'],
             // Al menos una talla, sin repetir
-            'tallas'            => ['bail', 'required', 'array', 'min:1',
+            'tallas' => ['bail', 'required', 'array', 'min:1',
                 fn ($campo, $valor, $falla) => collect($valor)->contains(fn ($f) => isset($f['talla']) && $f['talla'] !== '') || $falla('Registra al menos una talla.')],
-            'tallas.*.talla'    => ['nullable', 'numeric', 'between:15,50', 'distinct'],
-            'tallas.*.stock'    => ['nullable', 'integer', 'min:0', 'max:100000'],
+            'tallas.*.talla' => ['nullable', 'numeric', 'between:15,50', 'distinct'],
+            'tallas.*.stock' => ['nullable', 'integer', 'min:0', 'max:100000'],
         ], [
-            'tallas.required'         => 'Registra al menos una talla.',
-            'tallas.min'              => 'Registra al menos una talla.',
+            'tallas.required' => 'Registra al menos una talla.',
+            'tallas.min' => 'Registra al menos una talla.',
             'tallas.*.talla.distinct' => 'La talla :input está repetida.',
-            'tallas.*.stock.max'      => 'El stock por talla no puede superar 100000 pares.',
+            'tallas.*.stock.max' => 'El stock por talla no puede superar 100000 pares.',
+            'imagen.regex' => 'La ruta debe ser una imagen local dentro de images/ (JPG, PNG o WEBP).',
+            'imagen.not_regex' => 'La ruta de imagen no es válida.',
         ], [
             'categoria_id' => 'categoría',
             'proveedor_id' => 'proveedor',
@@ -184,16 +191,16 @@ class ProductoController extends Controller
 
         if ($request->hasFile('imagen_archivo')) {
             $archivo = $request->file('imagen_archivo');
-            $nombre = Str::slug($datos['sku']) . '-' . time() . '.' . $archivo->extension();
+            $nombre = Str::slug($datos['sku']).'-'.time().'.'.$archivo->extension();
             $archivo->move(public_path('images/products/uploads'), $nombre);
-            $datos['imagen'] = 'images/products/uploads/' . $nombre;
+            $datos['imagen'] = 'images/products/uploads/'.$nombre;
         }
 
         $galeria = array_values(array_diff($producto?->galeria_imagenes ?? [], $request->input('galeria_quitar', [])));
         foreach ($request->file('galeria_archivos', []) as $i => $archivo) {
-            $nombre = Str::slug($datos['sku']) . '-g' . $i . '-' . time() . '.' . $archivo->extension();
+            $nombre = Str::slug($datos['sku']).'-g'.$i.'-'.time().'.'.$archivo->extension();
             $archivo->move(public_path('images/products/uploads'), $nombre);
-            $galeria[] = 'images/products/uploads/' . $nombre;
+            $galeria[] = 'images/products/uploads/'.$nombre;
         }
         $datos['galeria_imagenes'] = array_slice($galeria, 0, 6) ?: null;
 
@@ -212,7 +219,7 @@ class ProductoController extends Controller
         $palabras = explode('-', Str::slug($nombre));
 
         do {
-            $sku = $parte($marca) . '-' . $parte($palabras[0] ?? $nombre) . '-' . strtoupper(Str::random(3));
+            $sku = $parte($marca).'-'.$parte($palabras[0] ?? $nombre).'-'.strtoupper(Str::random(3));
         } while (Producto::where('sku', $sku)->exists());
 
         return $sku;

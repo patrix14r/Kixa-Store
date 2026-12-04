@@ -17,8 +17,8 @@ class PedidoController extends Controller
     // Estados permitidos desde cada estado
     public const TRANSICIONES = [
         'Pendiente' => ['Pagado', 'Enviado', 'Cancelado'],
-        'Pagado'    => ['Enviado', 'Cancelado'],
-        'Enviado'   => ['Entregado'],
+        'Pagado' => ['Enviado', 'Cancelado'],
+        'Enviado' => ['Entregado'],
         'Entregado' => [],
         'Cancelado' => [],
     ];
@@ -27,13 +27,15 @@ class PedidoController extends Controller
     public function index(Request $request)
     {
         $buscar = trim((string) $request->query('buscar'));
+        // Escapa comodines % y _ del LIKE
+        $patron = addcslashes($buscar, '%_\\');
         $estado = $request->query('estado');
 
         $pedidos = Pedido::with(['usuario', 'items.producto'])
             ->when(in_array($estado, self::ESTADOS, true), fn ($q) => $q->where('estado', $estado))
             ->when($buscar, fn ($q) => $q->where(fn ($sub) => $sub
-                ->where('codigo_orden', 'like', "%{$buscar}%")
-                ->orWhereHas('usuario', fn ($u) => $u->where('name', 'like', "%{$buscar}%"))))
+                ->where('codigo_orden', 'like', "%{$patron}%")
+                ->orWhereHas('usuario', fn ($u) => $u->where('name', 'like', "%{$patron}%"))))
             ->latest()
             ->paginate(12)
             ->withQueryString();
@@ -50,7 +52,7 @@ class PedidoController extends Controller
             ['etiqueta' => 'Por despachar', 'valor' => ($conteos['Pendiente'] ?? 0) + ($conteos['Pagado'] ?? 0), 'icono' => 'fa-box', 'color' => 'text-amber-400'],
             ['etiqueta' => 'En camino', 'valor' => $conteos['Enviado'] ?? 0, 'icono' => 'fa-truck-fast', 'color' => 'text-indigo-400'],
             ['etiqueta' => 'Entregados', 'valor' => $conteos['Entregado'] ?? 0, 'icono' => 'fa-circle-check', 'color' => 'text-emerald-400'],
-            ['etiqueta' => 'Ingresos totales', 'valor' => 'S/ ' . number_format($ingresos, 2), 'icono' => 'fa-sack-dollar', 'color' => 'text-emerald-400'],
+            ['etiqueta' => 'Ingresos totales', 'valor' => 'S/ '.number_format($ingresos, 2), 'icono' => 'fa-sack-dollar', 'color' => 'text-emerald-400'],
         ];
 
         return view('admin.pedidos.index', compact('pedidos', 'conteos', 'estados', 'transiciones', 'buscar', 'estado', 'resumen'));

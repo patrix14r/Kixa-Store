@@ -8,6 +8,7 @@ use App\Http\Responses\RegisterResponse;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\Facades\Route;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Support\Str;
 use Laravel\Fortify\Contracts\LoginResponse as LoginResponseContract;
@@ -36,6 +37,16 @@ class FortifyServiceProvider extends ServiceProvider
             $throttleKey = Str::transliterate(Str::lower($request->input(Fortify::username())).'|'.$request->ip());
 
             return Limit::perMinute(5)->by($throttleKey);
+        });
+
+        // Registro: máx. 5 cuentas por minuto por IP
+        RateLimiter::for('registro', fn (Request $request) => Limit::perMinute(5)->by($request->ip()));
+
+        // Fortify no limita el registro: se lo agregamos
+        $this->app->booted(function () {
+            $rutas = Route::getRoutes();
+            $rutas->refreshNameLookups();
+            $rutas->getByName('register.store')?->middleware('throttle:registro');
         });
     }
 }

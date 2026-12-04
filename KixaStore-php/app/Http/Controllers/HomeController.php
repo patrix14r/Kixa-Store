@@ -15,7 +15,7 @@ class HomeController extends Controller
             ->with('categoria')
             ->latest('id')
             ->get();
-        //ahora la vista home se la pasa a la carpeta cliente
+
         return view('cliente.home', compact('destacados'));
     }
 }

@@ -179,7 +179,7 @@
                                 <li>
                                     <div class="aspect-square rounded-lg bg-perla p-1.5">
                                         @if ($linea->producto)
-                                            <img src="{{ str_starts_with($linea->producto->imagen, 'http') ? $linea->producto->imagen : asset($linea->producto->imagen) }}" alt="{{ $linea->producto->nombre }}" class="size-full object-contain mix-blend-multiply">
+                                            <img src="{{ $linea->producto->url_imagen }}" alt="{{ $linea->producto->nombre }}" class="size-full object-contain mix-blend-multiply">
                                         @endif
                                     </div>
                                     <div>

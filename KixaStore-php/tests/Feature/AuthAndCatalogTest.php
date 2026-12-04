@@ -102,7 +102,7 @@ class AuthAndCatalogTest extends TestCase
             'direccion_envio' => 'Av. Javier Prado 1234, Lima',
             'items' => [
                 [
-                    'id' => $producto->id,
+                    'id' => $producto->sku,
                     'talla' => $tallaObj->talla,
                     'cantidad' => 1,
                     'precio' => $producto->precio,
@@ -202,8 +202,7 @@ class AuthAndCatalogTest extends TestCase
             'direccion_envio' => 'Calle Los Pinos 456, San Isidro',
             'items' => [
                 [
-                    'id' => $producto->id,
-                    'sku' => $producto->sku,
+                    'id' => $producto->sku,
                     'talla' => 39.0,
                     'cantidad' => 1,
                     'precio' => $producto->precio,
@@ -363,7 +362,7 @@ class AuthAndCatalogTest extends TestCase
     {
         $cliente = User::where('email', 'cliente@kixa.com')->first();
         $talla = ProductoTalla::where('stock', '>', 2)->first();
-        $item = ['id' => $talla->producto_id, 'talla' => $talla->talla, 'cantidad' => 1];
+        $item = ['id' => $talla->producto->sku, 'talla' => $talla->talla, 'cantidad' => 1];
 
         $this->actingAs($cliente)->get('/checkout')->assertOk()->assertHeader('Pragma', 'no-cache');
         $token = session('checkout_token');
@@ -486,8 +485,8 @@ class AuthAndCatalogTest extends TestCase
     public function test_login_y_registro_usan_la_tarjeta_cristal_sin_rojo_y_conservan_sus_campos(): void
     {
         $this->get(route('login', ['redirect' => 'checkout']))->assertOk()
-            ->assertSee('images/ui/backgrounds/login-ney.webp', false)
-            ->assertSee('lg:object-[left_top]', false)
+            ->assertSee('images/ui/backgrounds/neylogin.webp', false)
+            ->assertSee('lg:object-left', false)
             ->assertSee('max-w-5xl', false)
             ->assertSee('lg:justify-end', false)
             ->assertSee('bg-zinc-950/70 backdrop-blur-md border border-white/15', false)
@@ -521,10 +520,10 @@ class AuthAndCatalogTest extends TestCase
             ->assertSee('bg-black/30 backdrop-blur-md border-b border-white/10', false)
             ->assertDontSee('oninput=', false)
             ->assertDontSee('text-kixa', false)
-            ->assertSee('images/ui/backgrounds/login-ney.webp', false);
+            ->assertSee('images/ui/backgrounds/neylogin.webp', false);
 
         // Solo queda el fondo correcto
-        $this->assertFileExists(public_path('images/ui/backgrounds/login-ney.webp'));
+        $this->assertFileExists(public_path('images/ui/backgrounds/neylogin.webp'));
         $this->assertFileDoesNotExist(public_path('images/ui/backgrounds/ligin-ney.webp'));
     }
 

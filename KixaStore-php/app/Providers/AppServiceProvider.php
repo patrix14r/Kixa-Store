@@ -7,15 +7,17 @@ use App\Models\ProductoTalla;
 use Illuminate\Support\Facades\URL;
 use Illuminate\Support\Facades\View;
 use Illuminate\Support\ServiceProvider;
+use Illuminate\Validation\Rules\Password;
 
 class AppServiceProvider extends ServiceProvider
 {
-    public function register(): void
-    {
-    }
+    public function register(): void {}
 
     public function boot(): void
     {
+        // Contraseña: 8+ caracteres con letras y números
+        Password::defaults(fn () => Password::min(8)->letters()->numbers());
+
         // Menú y alertas para el layout admin
         View::composer('layouts.admin', function ($vista) {
             $vista->with('menuPrincipal', [
@@ -39,12 +41,13 @@ class AppServiceProvider extends ServiceProvider
             $vista->with('notificaciones', [
                 'agotadas' => $agotadas,
                 'criticas' => $criticas,
-                'pedidos'  => $ultimosPedidos,
-                'total'    => ($agotadas > 0 ? 1 : 0) + ($criticas > 0 ? 1 : 0) + $ultimosPedidos->count(),
+                'pedidos' => $ultimosPedidos,
+                'total' => ($agotadas > 0 ? 1 : 0) + ($criticas > 0 ? 1 : 0) + $ultimosPedidos->count(),
             ]);
         });
 
-        if (str_contains(request()->getHost(), 'trycloudflare.com')) {
+        // HTTPS obligatorio solo en producción (o túnel Cloudflare)
+        if ($this->app->isProduction() || str_contains(request()->getHost(), 'trycloudflare.com')) {
             URL::forceScheme('https');
         }
     }

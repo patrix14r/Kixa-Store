@@ -37,7 +37,6 @@ document.addEventListener("DOMContentLoaded", () => {
     // Botones de carrito y favoritos
     const addBtn = document.getElementById("addBtn");
     const favBtn = document.getElementById("favBtn");
-    const toast = document.getElementById("toast");
     const mainImage = document.getElementById("mainImage");
     const nameEl = document.getElementById("productName");
     const priceEl = document.getElementById("productPrice");

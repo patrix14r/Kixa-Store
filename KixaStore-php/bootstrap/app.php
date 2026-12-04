@@ -1,5 +1,7 @@
 <?php
 
+use App\Http\Middleware\AdminMiddleware;
+use App\Http\Middleware\SecurityHeaders;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -12,12 +14,21 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
-        // [CAMBIO: REGISTRO DE ALIAS ADMIN PARA PROTECCION DE RUTAS ADMINISTRATIVAS]
+        // Alias para proteger el panel admin
         $middleware->alias([
-            'admin' => \App\Http\Middleware\AdminMiddleware::class,
+            'admin' => AdminMiddleware::class,
         ]);
+
+        // Cabeceras de seguridad en toda la web
+        $middleware->append(SecurityHeaders::class);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
+        // Nunca guarda claves ni tarjeta en old()
+        $exceptions->dontFlash([
+            'password', 'password_confirmation', 'password_actual', 'current_password',
+            'tarjeta_numero', 'tarjeta_cvv', 'tarjeta_vencimiento',
+        ]);
+
         $exceptions->shouldRenderJsonWhen(
             fn (Request $request) => $request->is('api/*') || $request->expectsJson(),
         );

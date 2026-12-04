@@ -73,11 +73,11 @@ class CatalogoController extends Controller
     // Si la petición llega por fetch (X-Requested-With: XMLHttpRequest) solo devuelve el fragmento de la grilla, sin layout ni banner.
     public function index(Request $request, $categoria = 'todos')
     {
-        $subcategoria = $request->query('sub');
-        $marca = $request->query('marca');
-        $talla = $request->query('talla');
-        $orden = array_key_exists($request->query('orden'), self::ORDENES) ? $request->query('orden') : 'destacados';
-        $buscar = $this->limpiarBusqueda((string) $request->query('buscar'));
+        $subcategoria = $this->texto($request, 'sub');
+        $marca = $this->texto($request, 'marca');
+        $talla = $this->texto($request, 'talla');
+        $orden = array_key_exists((string) $this->texto($request, 'orden'), self::ORDENES) ? $request->query('orden') : 'destacados';
+        $buscar = $this->limpiarBusqueda((string) $this->texto($request, 'buscar'));
 
         // 404 si la categoría no existe o está inactiva
         $catObj = ($categoria && $categoria !== 'todos')
@@ -261,10 +261,11 @@ class CatalogoController extends Controller
         }, $slides);
     }
 
+    // Arma los enlaces de cada filtro
     private function filtros(Request $request, ?string $categoria, string $parametro, array $valores, ?callable $etiqueta = null): array
     {
         return array_map(function ($valor) use ($request, $categoria, $parametro, $etiqueta) {
-            $activo = (string) $request->query($parametro) === (string) $valor;
+            $activo = (string) $this->texto($request, $parametro) === (string) $valor;
             $params = $request->except('page');
 
             if ($activo) {
@@ -281,6 +282,14 @@ class CatalogoController extends Controller
         }, $valores);
     }
 
+    // Ignora filtros enviados como arreglo
+    private function texto(Request $request, string $clave): ?string
+    {
+        $valor = $request->query($clave);
+
+        return is_string($valor) ? $valor : null;
+    }
+
     // Recorta la búsqueda a 80 caracteres y 6 palabras
     private function limpiarBusqueda(string $texto): string
     {
@@ -290,6 +299,7 @@ class CatalogoController extends Controller
         return implode(' ', $palabras);
     }
 
+    // Quita ceros sobrantes de la talla
     private function formatoTalla($talla): string
     {
         return rtrim(rtrim(number_format((float) $talla, 1, '.', ''), '0'), '.');

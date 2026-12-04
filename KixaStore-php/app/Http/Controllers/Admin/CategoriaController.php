@@ -63,14 +63,14 @@ class CategoriaController extends Controller
         $request->merge(['slug' => Str::slug($request->input('slug') ?: $request->input('nombre', ''))]);
 
         $datos = $request->validate([
-            'nombre'      => ['required', 'string', 'max:50', Rule::unique('categorias', 'nombre')->ignore($categoria)],
-            // Slug obligatorio, máximo 70, no "todos"
-            'slug'        => ['required', 'string', 'max:60', Rule::notIn(['todos']), Rule::unique('categorias', 'slug')->ignore($categoria)],
+            'nombre' => ['required', 'string', 'max:50', Rule::unique('categorias', 'nombre')->ignore($categoria)],
+            // Slug obligatorio, máximo 60, no "todos"
+            'slug' => ['required', 'string', 'max:60', Rule::notIn(['todos']), Rule::unique('categorias', 'slug')->ignore($categoria)],
             'descripcion' => ['nullable', 'string', 'max:255'],
         ], [
             'slug.required' => 'El nombre debe contener letras o números para generar el slug.',
-            'slug.max'      => 'El slug no puede superar los 60 caracteres.',
-            'slug.not_in'   => 'El slug "todos" está reservado para el catálogo completo.',
+            'slug.max' => 'El slug no puede superar los 60 caracteres.',
+            'slug.not_in' => 'El slug "todos" está reservado para el catálogo completo.',
         ]);
         $datos['activo'] = $request->boolean('activo');
 

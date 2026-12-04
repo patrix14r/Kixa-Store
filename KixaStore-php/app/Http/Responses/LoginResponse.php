@@ -9,7 +9,7 @@ class LoginResponse implements LoginResponseContract
 {
     use RespuestaAutenticacion;
 
-    public function toResponse($request) //$request es el objeto que representa la petición HTTP que esta ubicado en 
+    public function toResponse($request)
     {
         if ($request->user()->esAdmin()) {
             return redirect()->route('admin.home')->with('exito', 'Bienvenido al Panel Administrador');

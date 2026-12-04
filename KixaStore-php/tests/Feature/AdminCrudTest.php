@@ -275,7 +275,7 @@ class AdminCrudTest extends TestCase
 
         $this->actingAs($this->admin)->postJson(route('checkout.procesar'), [
             'metodo_pago' => 'Contraentrega',
-            'items' => [['id' => $producto->id, 'talla' => 40, 'cantidad' => 1]],
+            'items' => [['id' => $producto->sku, 'talla' => 40, 'cantidad' => 1]],
         ])->assertForbidden()->assertJson(['exito' => false]);
 
         $this->assertSame(0, Pedido::count());

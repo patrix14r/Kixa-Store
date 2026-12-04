@@ -301,7 +301,7 @@ class RolesYPagoTest extends TestCase
         return $this->postJson(route('checkout.procesar'), array_merge([
             'token_compra' => session('checkout_token'),
             'direccion_envio' => 'Av. Los Frutales 123, Santa Anita',
-            'items' => [['id' => $talla->producto_id, 'talla' => $talla->talla, 'cantidad' => 1]],
+            'items' => [['id' => $talla->producto->sku, 'talla' => $talla->talla, 'cantidad' => 1]],
         ], $datos));
     }
 }

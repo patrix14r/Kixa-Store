@@ -16,12 +16,14 @@ class ProveedorController extends Controller
     public function index(Request $request)
     {
         $buscar = trim((string) $request->query('buscar', ''));
+        // Escapa comodines % y _ del LIKE
+        $patron = addcslashes($buscar, '%_\\');
 
         $proveedores = Proveedor::with(['marcas' => fn ($q) => $q->orderBy('nombre')])
             ->withCount('productos')
             ->when($buscar !== '', fn ($q) => $q->where(fn ($q) => $q
-                ->where('razon_social', 'like', "%{$buscar}%")
-                ->orWhere('ruc', 'like', "%{$buscar}%")))
+                ->where('razon_social', 'like', "%{$patron}%")
+                ->orWhere('ruc', 'like', "%{$patron}%")))
             ->orderBy('razon_social')
             ->paginate(10)
             ->withQueryString();
