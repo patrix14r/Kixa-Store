@@ -6,7 +6,7 @@
 <article class="group relative rounded-xl border border-zinc-200/80 bg-white p-3 text-tinta shadow-sm transition-all duration-300 hover:-translate-y-1 hover:shadow-md max-sm:p-2" data-marca="{{ strtolower($producto->marca) }}">
     <a href="{{ route('producto.detalle', $producto->sku) }}" class="block" aria-label="Ver {{ $producto->nombre }}">
         <div class="aspect-square overflow-hidden rounded-xl bg-perla p-5">
-            <img src="{{ str_starts_with($producto->imagen, 'http') ? $producto->imagen : asset($producto->imagen) }}" alt="{{ $producto->nombre }}" loading="lazy" decoding="async"
+            <img src="{{ $producto->url_imagen }}" alt="{{ $producto->nombre }}" loading="lazy" decoding="async"
                  class="block size-full object-contain mix-blend-multiply transition-[scale] duration-500 group-hover:scale-104">
         </div>
 

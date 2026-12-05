@@ -23,16 +23,6 @@ class Proveedor extends Model
 {
     protected $table = 'proveedores';
 
-    protected $fillable = [
-        'razon_social',
-        'ruc',
-        'contacto_nombre',
-        'telefono',
-        'correo',
-        'direccion',
-        'activo',
-    ];
-
     // Convierte activo a booleano
     protected function casts(): array
     {

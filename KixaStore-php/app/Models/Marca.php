@@ -16,8 +16,6 @@ class Marca extends Model
 {
     protected $table = 'marcas';
 
-    protected $fillable = ['nombre', 'slug', 'logo', 'activo'];
-
     // Convierte activo a booleano
     protected function casts(): array
     {

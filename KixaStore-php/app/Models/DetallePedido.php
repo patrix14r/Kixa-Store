@@ -20,23 +20,14 @@ class DetallePedido extends Model
 {
     protected $table = 'order_items';
 
-    protected $fillable = [
-        'pedido_id',
-        'producto_id',
-        'talla',
-        'cantidad',
-        'precio_unitario',
-        'subtotal',
-    ];
-
     // Convierte talla, cantidad y montos
     protected function casts(): array
     {
         return [
-            'talla'           => 'decimal:1',
-            'cantidad'        => 'integer',
+            'talla' => 'decimal:1',
+            'cantidad' => 'integer',
             'precio_unitario' => 'decimal:2',
-            'subtotal'        => 'decimal:2',
+            'subtotal' => 'decimal:2',
         ];
     }
 

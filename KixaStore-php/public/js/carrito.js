@@ -11,7 +11,6 @@ const subtotalBox = document.getElementById("subtotal");
 const totalBox = document.getElementById("total");
 const cantidadProductos = document.getElementById("cantidad-productos");
 const contenidoPago = document.getElementById("contenido-pago");
-const alerta = document.getElementById("alerta");
 
 const avisar = (mensaje, tipo = "error") => (typeof kxToast === "function" ? kxToast(mensaje, tipo) : console.warn(mensaje));
 const soles = (n) => `S/ ${Number(n || 0).toFixed(2)}`;
@@ -779,11 +778,6 @@ function vaciarCarritoCompleto() {
             .filter((clave) => clave === "carrito" || /^kixa:.+:carrito$/.test(clave))
             .forEach((clave) => localStorage.setItem(clave, "[]"));
     } catch (e) { /* almacenamiento bloqueado */ }
-}
-
-// Cierra la alerta
-function cerrarAlerta() {
-    if (alerta) alerta.style.display = "none";
 }
 
 // Confirmación al salir sin pagar

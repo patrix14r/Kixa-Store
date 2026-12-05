@@ -180,15 +180,36 @@ function mostrarModalCarrito(item, tipo, carrito) {
     modal.querySelector("[data-enfocar]")?.focus();
 }
 
-// Miniaturas cambian la foto principal
+// Galería: precarga y cambio instantáneo
 document.addEventListener("DOMContentLoaded", () => {
     const thumbs = document.getElementById("thumbs");
     const principal = document.getElementById("mainImage");
     if (!thumbs || !principal) return;
+
+    const miniaturas = [...thumbs.querySelectorAll("img")];
+
+    // Copia cada foto en memoria ya decodificada
+    const enMemoria = new Map();
+    miniaturas.forEach(async (mini) => {
+        if (enMemoria.has(mini.src)) return;
+        enMemoria.set(mini.src, mini.src);
+        try {
+            const archivo = await (await fetch(mini.src)).blob();
+            const foto = new Image();
+            foto.src = URL.createObjectURL(archivo);
+            await foto.decode();
+            enMemoria.set(mini.src, foto.src);
+        } catch {
+            // Si falla, usa la URL normal
+        }
+    });
+
+    // Cambia la foto sin volver a la red
     thumbs.addEventListener("click", (e) => {
-        const img = e.target.closest("img");
-        if (!img) return;
-        principal.src = img.src;
-        thumbs.querySelectorAll("img").forEach((t) => t.classList.toggle("active", t === img));
+        const mini = e.target.closest("img");
+        if (!mini) return;
+        const destino = enMemoria.get(mini.src) || mini.src;
+        if (principal.src !== destino) principal.src = destino;
+        miniaturas.forEach((t) => t.classList.toggle("active", t === mini));
     });
 });

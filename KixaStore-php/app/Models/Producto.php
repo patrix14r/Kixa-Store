@@ -2,14 +2,10 @@
 
 namespace App\Models;
 
-use App\Models\Categoria;
-use App\Models\Marca;
-use App\Models\ProductoTalla;
-use App\Models\Proveedor;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
-use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Attributes\Scope;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -35,33 +31,16 @@ class Producto extends Model
 {
     protected $table = 'productos';
 
-    protected $fillable = [
-        'categoria_id',
-        'proveedor_id',
-        'marca_id',
-        'marca',
-        'nombre',
-        'subcategoria',
-        'sku',
-        'precio',
-        'descripcion',
-        'imagen',
-        'galeria_imagenes',
-        'destacado',
-        'en_oferta',
-        'activo',
-    ];
-
     // Convierte precio, galería y flags
     protected function casts(): array
     {
         return [
-            'precio'    => 'decimal:2',
+            'precio' => 'decimal:2',
 
             'galeria_imagenes' => 'array',
             'destacado' => 'boolean',
             'en_oferta' => 'boolean',
-            'activo'    => 'boolean',
+            'activo' => 'boolean',
         ];
     }
 
@@ -75,7 +54,8 @@ class Producto extends Model
     protected function modelo(): Attribute
     {
         return Attribute::get(function () {
-            $prefijo = $this->marca . ' ';
+            $prefijo = $this->marca.' ';
+
             return str_starts_with(mb_strtolower($this->nombre), mb_strtolower($prefijo))
                 ? mb_substr($this->nombre, mb_strlen($prefijo))
                 : $this->nombre;
@@ -84,13 +64,13 @@ class Producto extends Model
 
     // Disciplinas permitidas: clave => [nombre, tipo]
     public const SUBCATEGORIAS = [
-        'futbol'   => ['Fútbol', 'Chimpunes de fútbol'],
-        'tenis'    => ['Tenis', 'Zapatillas de tenis'],
-        'running'  => ['Running', 'Zapatillas de running'],
-        'urbano'   => ['Urbano', 'Zapatillas urbanas'],
-        'basquet'  => ['Básquet', 'Zapatillas de básquet'],
+        'futbol' => ['Fútbol', 'Chimpunes de fútbol'],
+        'tenis' => ['Tenis', 'Zapatillas de tenis'],
+        'running' => ['Running', 'Zapatillas de running'],
+        'urbano' => ['Urbano', 'Zapatillas urbanas'],
+        'basquet' => ['Básquet', 'Zapatillas de básquet'],
         'training' => ['Training', 'Zapatillas de entrenamiento'],
-        'escolar'  => ['Escolar', 'Zapatillas escolares'],
+        'escolar' => ['Escolar', 'Zapatillas escolares'],
     ];
 
     // Nombre legible de la subcategoría

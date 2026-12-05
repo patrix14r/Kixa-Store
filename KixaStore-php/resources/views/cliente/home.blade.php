@@ -85,15 +85,15 @@
 
         <div class="relative z-2 flex flex-wrap items-center justify-center gap-[25px] [&>div]:w-[300px] [&>div]:overflow-hidden [&>div]:rounded-[13px] [&>div]:border-2 [&>div]:border-white/75 [&>div]:bg-tinta [&>div]:shadow-[0_12px_30px_rgba(0,0,0,0.55)] [&>div]:transition-[translate,scale,box-shadow] [&>div]:duration-300 [&>div:hover]:-translate-y-2 [&>div:hover]:scale-102 [&>div:hover]:shadow-[0_20px_40px_rgba(0,0,0,0.7)] max-[500px]:[&>div]:w-[90%] max-[500px]:[&>div]:max-w-[320px] [&_img]:block [&_img]:h-auto [&_img]:w-full">
             <div>
-                <img src="{{ asset('images/promotions/oferta.png') }}" alt="Oferta especial" />
+                <img src="{{ asset('images/promotions/oferta.png') }}" alt="Oferta especial" loading="lazy" decoding="async" />
             </div>
 
             <div>
-                <img src="{{ asset('images/promotions/oferta4.jpg') }}" alt="Envío gratis" />
+                <img src="{{ asset('images/promotions/oferta4.jpg') }}" alt="Envío gratis" loading="lazy" decoding="async" />
             </div>
 
             <div>
-                <img src="{{ asset('images/promotions/oferta2.png') }}" alt="Promoción 2x1" />
+                <img src="{{ asset('images/promotions/oferta2.png') }}" alt="Promoción 2x1" loading="lazy" decoding="async" />
             </div>
         </div>
     </section>

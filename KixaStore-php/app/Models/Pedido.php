@@ -25,19 +25,6 @@ class Pedido extends Model
 {
     protected $table = 'pedidos';
 
-    protected $fillable = [
-        'user_id',
-        'codigo_orden',
-        'subtotal',
-        'igv',
-        'costo_envio',
-        'total',
-        'estado',
-        'direccion_envio',
-        'metodo_pago',
-        'tarjeta_ultimos4',
-    ];
-
     // Regla de envío: costo y mínimo gratis
     public const COSTO_ENVIO = 15.00;
 

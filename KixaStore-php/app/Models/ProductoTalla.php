@@ -2,11 +2,11 @@
 
 namespace App\Models;
 
-use App\Models\Producto;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+
 // Tallas de cada producto con su stock
 #[Fillable(['producto_id', 'talla', 'stock'])]
 class ProductoTalla extends Model
@@ -18,8 +18,6 @@ class ProductoTalla extends Model
 
     // Aviso de últimas unidades (1 a 3)
     public const ULTIMAS_UNIDADES = 3;
-
-    protected $fillable = ['producto_id', 'talla', 'stock'];
 
     // Talla con un decimal, stock entero
     protected function casts(): array

@@ -11,12 +11,12 @@
                     <img src="{{ $producto->url_imagen }}" class="active" alt="{{ $producto->nombre }}">
                     {{-- Imágenes secundarias subidas desde el Panel Admin --}}
                     @foreach ($producto->galeria_imagenes ?? [] as $ruta)
-                        <img src="{{ asset($ruta) }}" alt="{{ $producto->nombre }}" loading="lazy">
+                        <img src="{{ asset($ruta) }}" alt="{{ $producto->nombre }}" decoding="async">
                     @endforeach
                 </div>
 
                 <div id="mainImg" class="group relative flex aspect-square max-h-[640px] flex-1 items-center justify-center overflow-hidden rounded-2xl bg-perla p-8 max-[650px]:p-5">
-                    <img id="mainImage" src="{{ $producto->url_imagen }}" alt="{{ $producto->nombre }}" class="size-full object-contain mix-blend-multiply transition-[scale] duration-400 group-hover:scale-103">
+                    <img id="mainImage" src="{{ $producto->url_imagen }}" alt="{{ $producto->nombre }}" fetchpriority="high" class="size-full object-contain mix-blend-multiply transition-[scale] duration-400 group-hover:scale-103">
                 </div>
             </div>
 
@@ -136,14 +136,6 @@
             @endforeach
         </div>
     </section>
-
-    {{-- Alerta tipo toast --}}
-    <x-alerta
-        id="toast"
-        tipo="toast"
-        mensaje="Añadido al carrito"
-        icono="fa-solid fa-circle-check"
-    />
 
     {{-- Modal de guía de tallas --}}
     <div class="fixed inset-0 z-1200 flex items-center justify-center p-4 opacity-0 transition-opacity duration-250 [&.abierto]:opacity-100" id="modalGuiaTallas" hidden>

@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\Categoria;
+use App\Models\DetalleAbastecimiento;
 use App\Models\Marca;
 use App\Models\Producto;
 use App\Models\ProductoTalla;
@@ -12,6 +13,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 
 // CRUD 2: productos
 class ProductoController extends Controller
@@ -184,6 +186,11 @@ class ProductoController extends Controller
             'galeria_archivos.*' => 'imagen secundaria',
         ]);
 
+        // No quita tallas con lotes registrados
+        if ($producto) {
+            $this->validarTallasConLotes($producto, $request->input('tallas', []));
+        }
+
         // Sincroniza el texto de la marca
         $datos['marca'] = Marca::whereKey($datos['marca_id'])->value('nombre');
 
@@ -210,6 +217,26 @@ class ProductoController extends Controller
         $datos['activo'] = $request->boolean('activo');
 
         return $datos;
+    }
+
+    // Evita borrar lotes por la cascada
+    private function validarTallasConLotes(Producto $producto, array $filas): void
+    {
+        $enviadas = collect($filas)
+            ->filter(fn ($fila) => isset($fila['talla']) && $fila['talla'] !== '')
+            ->map(fn ($fila) => round((float) $fila['talla'], 1))
+            ->all();
+
+        $conLotes = $producto->tallas()
+            ->whereNotIn('talla', $enviadas)
+            ->whereIn('id', DetalleAbastecimiento::select('producto_talla_id'))
+            ->get();
+
+        if ($conLotes->isNotEmpty()) {
+            throw ValidationException::withMessages(['tallas' => 'No puedes quitar la talla '
+                .$conLotes->pluck('talla_etiqueta')->join(', ', ' y ')
+                .': tiene lotes de abastecimiento registrados. Deja su stock en 0.']);
+        }
     }
 
     // Genera un SKU único automático

@@ -212,7 +212,10 @@ class CarritoController extends Controller
                 $igv = round($total * 0.18 / 1.18, 2);
                 $subtotal = round($total - $igv, 2);
 
-                $codigoOrden = 'PED-'.strtoupper(Str::random(6));
+                // Código único, reintenta si ya existe
+                do {
+                    $codigoOrden = 'PED-'.strtoupper(Str::random(6));
+                } while (Pedido::where('codigo_orden', $codigoOrden)->exists());
 
                 // Tarjeta queda Pagado, contraentrega Pendiente
                 $esTarjeta = $request->input('metodo_pago') === 'Tarjeta';

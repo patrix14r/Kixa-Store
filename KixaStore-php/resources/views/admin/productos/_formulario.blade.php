@@ -78,7 +78,7 @@
         <div class="kx-card space-y-4 p-6">
             <h2 class="font-bold">Imagen</h2>
             <div class="overflow-hidden rounded-2xl border border-zinc-800 bg-zinc-900 p-2 {{ $producto->imagen ? '' : 'hidden' }}" id="vista-imagen-caja">
-                <img id="vista-imagen" src="{{ $producto->imagen ? (str_starts_with($producto->imagen, 'http') ? $producto->imagen : asset($producto->imagen)) : '' }}" alt="Vista previa" class="aspect-square w-full rounded-xl object-cover">
+                <img id="vista-imagen" src="{{ $producto->imagen ? $producto->url_imagen : '' }}" alt="Vista previa" class="aspect-square w-full rounded-xl object-cover">
             </div>
             <div>
                 <p class="kx-label">Subir imagen (máx. 2 MB)</p>

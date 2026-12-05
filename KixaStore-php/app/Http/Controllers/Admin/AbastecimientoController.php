@@ -117,11 +117,17 @@ class AbastecimientoController extends Controller
             'items.*.costo_unitario.min' => 'El costo debe ser mayor a S/ 0.00.',
         ]);
 
+        // Una sola consulta para ambas validaciones
+        $tallas = ProductoTalla::with('producto:id,marca_id,marca,precio')
+            ->whereIn('id', array_column($datos['items'], 'producto_talla_id'))
+            ->get()
+            ->keyBy('id');
+
         // Solo marcas que distribuye el proveedor
-        $this->validarMarcaDelProveedor((int) $datos['proveedor_id'], $datos['items']);
+        $this->validarMarcaDelProveedor((int) $datos['proveedor_id'], $datos['items'], $tallas);
 
         // Bloquea costos que generan pérdida
-        $this->validarCostoMenorAlPrecio($datos['items']);
+        $this->validarCostoMenorAlPrecio($datos['items'], $tallas);
 
         // Subtotal por fila e inversión total
         $filas = collect($datos['items'])->map(fn ($item) => [
@@ -227,15 +233,10 @@ class AbastecimientoController extends Controller
     }
 
     // Producto de una marca autorizada
-    private function validarMarcaDelProveedor(int $proveedorId, array $items): void
+    private function validarMarcaDelProveedor(int $proveedorId, array $items, Collection $tallas): void
     {
         $proveedor = Proveedor::with('marcas:id')->findOrFail($proveedorId);
         $autorizadas = $proveedor->marcas->pluck('id');
-
-        $tallas = ProductoTalla::with('producto:id,marca_id,marca')
-            ->whereIn('id', array_column($items, 'producto_talla_id'))
-            ->get()
-            ->keyBy('id');
 
         $errores = [];
         foreach ($items as $indice => $item) {
@@ -253,13 +254,8 @@ class AbastecimientoController extends Controller
     }
 
     // Costo unitario menor al precio de venta
-    private function validarCostoMenorAlPrecio(array $items): void
+    private function validarCostoMenorAlPrecio(array $items, Collection $tallas): void
     {
-        $tallas = ProductoTalla::with('producto:id,precio')
-            ->whereIn('id', array_column($items, 'producto_talla_id'))
-            ->get()
-            ->keyBy('id');
-
         $errores = [];
         foreach ($items as $indice => $item) {
             $precio = (float) $tallas->get((int) $item['producto_talla_id'])?->producto->precio;
