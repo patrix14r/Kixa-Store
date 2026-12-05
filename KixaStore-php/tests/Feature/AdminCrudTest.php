@@ -15,6 +15,7 @@ use Database\Seeders\UserSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Str;
 use Tests\TestCase;
 
 class AdminCrudTest extends TestCase
@@ -331,6 +332,23 @@ class AdminCrudTest extends TestCase
             ->assertSee($proveedor->razon_social)
             ->assertSee($proveedor->ruc)
             ->assertDontSee('<th class="kx-th">ID</th>', false);
+    }
+
+    public function test_listado_de_proveedores_resume_marcas_extra_en_badge(): void
+    {
+        foreach (['Asics', 'Fila', 'Reebok', 'Vans', 'Umbro'] as $nombre) {
+            Marca::firstOrCreate(['nombre' => $nombre], ['slug' => Str::slug($nombre), 'activo' => true]);
+        }
+        $proveedor = Proveedor::where('razon_social', 'like', 'Equinox%')->first();
+        $proveedor->marcas()->sync(Marca::pluck('id'));
+        $marcas = Marca::orderBy('nombre')->pluck('nombre');
+        $resto = $marcas->slice(3);
+
+        $this->actingAs($this->admin)->get(route('admin.proveedores.index', ['buscar' => 'Equinox']))
+            ->assertOk()
+            ->assertSee($marcas->take(3)->all())
+            ->assertSee('+'.$resto->count().' más')
+            ->assertSee('title="'.$resto->join(', ').'"', false);
     }
 
     public function test_buscador_de_proveedores_filtra_por_razon_social_y_ruc(): void
@@ -734,11 +752,11 @@ class AdminCrudTest extends TestCase
     {
         $this->seed(UserSeeder::class); // segunda corrida: no debe duplicar
 
-        $this->assertSame(6, User::count());
+        $this->assertSame(8, User::count());
         foreach (['admin@kixa.com', 'chambergo@kixa.com'] as $email) {
             $this->assertTrue(User::where('email', $email)->first()->hasRole('admin'));
         }
-        foreach (['cliente@kixa.com', 'junior@kixa.com', 'victor@kixa.com', 'maria@kixa.com'] as $email) {
+        foreach (['cliente@kixa.com', 'junior@kixa.com', 'victor@kixa.com', 'maria@kixa.com', 'messi@kixa.com', 'musiala@kixa.com'] as $email) {
             $this->assertTrue(User::where('email', $email)->first()->hasRole('cliente'));
         }
         $this->assertTrue(Hash::check('admin123', $this->admin->password));

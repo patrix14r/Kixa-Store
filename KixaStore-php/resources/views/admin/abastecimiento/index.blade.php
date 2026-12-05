@@ -87,17 +87,16 @@
                                 <form action="{{ route('admin.abastecimiento.recibir', $orden) }}" method="POST" data-confirmar="¿Llegó el lote {{ $orden->codigo_lote }} completo? Se sumarán {{ $orden->unidades }} pares al stock." data-confirmar-titulo="Confirmar recepción" data-confirmar-boton="Sí, recibir lote">
                                     @csrf
                                     @method('PATCH')
-                                    <button type="submit" class="kx-btn-primary h-8 whitespace-nowrap px-3 py-0 text-xs" title="Confirmar recepción"><i class="fa-solid fa-box-open"></i>Recibir</button>
+                                    <button type="submit" class="kx-btn-primary kx-tip h-8 whitespace-nowrap px-3 py-0 text-xs" data-tip="Confirmar recepción"><i class="fa-solid fa-box-open"></i>Recibir</button>
                                 </form>
                             @endif
-                            {{-- Guía PDF: ver o descargar --}}
-                            <a href="{{ route('admin.abastecimiento.guia', $orden) }}" target="_blank" rel="noopener" class="kx-btn-ghost h-8 w-8 p-0" title="Ver guía"><i class="fa-solid fa-file-pdf"></i><span class="sr-only">Ver guía</span></a>
-                            <a href="{{ route('admin.abastecimiento.guia', ['orden' => $orden, 'descargar' => 1]) }}" class="kx-btn-ghost h-8 w-8 p-0" title="Descargar guía"><i class="fa-solid fa-download"></i><span class="sr-only">Descargar</span></a>
+                            {{-- Guía PDF en pestaña nueva --}}
+                            <a href="{{ route('admin.abastecimiento.guia', $orden) }}" target="_blank" rel="noopener" class="kx-btn-ghost kx-tip h-8 w-8 p-0" data-tip="Ver guía PDF"><i class="fa-solid fa-file-pdf"></i><span class="sr-only">Ver guía</span></a>
                             @if ($orden->estado === 'Pendiente')
                                 <form action="{{ route('admin.abastecimiento.cancelar', $orden) }}" method="POST" data-confirmar="El lote {{ $orden->codigo_lote }} quedará cancelado y no sumará stock. Esta acción no se puede deshacer." data-confirmar-titulo="¿Cancelar el lote?" data-confirmar-boton="Sí, cancelar lote">
                                     @csrf
                                     @method('PATCH')
-                                    <button type="submit" class="kx-btn-ghost h-8 w-8 p-0 text-zinc-500 hover:border-red-500/40 hover:bg-red-500/10 hover:text-red-400" title="Cancelar lote"><i class="fa-solid fa-ban"></i><span class="sr-only">Cancelar</span></button>
+                                    <button type="submit" class="kx-btn-ghost kx-tip h-8 w-8 p-0 text-zinc-500 hover:border-red-500/40 hover:bg-red-500/10 hover:text-red-400" data-tip="Cancelar lote"><i class="fa-solid fa-ban"></i><span class="sr-only">Cancelar</span></button>
                                 </form>
                             @endif
                         </div>

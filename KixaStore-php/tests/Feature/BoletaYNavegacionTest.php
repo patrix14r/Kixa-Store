@@ -114,7 +114,7 @@ class BoletaYNavegacionTest extends TestCase
             ->assertDontSee('Gracias por comprar en Kixa');
     }
 
-    public function test_ver_boleta_y_descargar_aparecen_en_perfil_y_en_admin_pedidos(): void
+    public function test_solo_ver_boleta_aparece_en_perfil_y_en_admin_pedidos(): void
     {
         $pedido = $this->crearPedido();
         $vistaPrevia = 'href="'.route('pedidos.boleta', $pedido).'" target="_blank"';
@@ -125,9 +125,8 @@ class BoletaYNavegacionTest extends TestCase
                 ->assertOk()
                 ->assertSee('Ver boleta')
                 ->assertSee($vistaPrevia, false)
-                ->assertSee('Descargar')
-                ->assertSee($descarga, false)
-                ->assertDontSee('Descargar Boleta PDF');
+                ->assertDontSee($descarga, false)
+                ->assertDontSee('fa-download', false);
         }
     }
 

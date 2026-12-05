@@ -9,6 +9,7 @@ use App\Models\Producto;
 use App\Models\ProductoTalla;
 use App\Models\User;
 use Database\Seeders\DatabaseSeeder;
+use Database\Seeders\PedidoSeeder;
 use Database\Seeders\UserSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\File;
@@ -54,13 +55,13 @@ class RolesYPagoTest extends TestCase
     {
         User::factory()->count(2)->create(); // la factory asigna el rol cliente
 
-        // 4 clientes del seeder (cliente, junior, victor, maria) + 2 de la factory; los 2 admins no cuentan como clientes.
-        $this->assertSame(6, User::role('cliente')->count());
+        // 6 clientes del seeder + 2 de la factory; los 2 admins no cuentan como clientes.
+        $this->assertSame(8, User::role('cliente')->count());
         $this->assertSame(2, User::role('admin')->count());
 
         $this->actingAs($this->admin)->get(route('admin.home'))
             ->assertOk()
-            ->assertViewHas('totalClientes', 6)
+            ->assertViewHas('totalClientes', 8)
             ->assertSee('admin'); // nombre del rol en el sidebar (getRoleNames)
     }
 
@@ -71,7 +72,7 @@ class RolesYPagoTest extends TestCase
             User::role('admin')->pluck('email')->all()
         );
         $this->assertEqualsCanonicalizing(
-            ['cliente@kixa.com', 'junior@kixa.com', 'victor@kixa.com', 'maria@kixa.com'],
+            ['cliente@kixa.com', 'junior@kixa.com', 'victor@kixa.com', 'maria@kixa.com', 'messi@kixa.com', 'musiala@kixa.com'],
             User::role('cliente')->pluck('email')->all()
         );
 
@@ -82,7 +83,7 @@ class RolesYPagoTest extends TestCase
 
         // El seeder es idempotente: volver a correrlo no duplica usuarios.
         $this->seed(UserSeeder::class);
-        $this->assertSame(6, User::count());
+        $this->assertSame(8, User::count());
     }
 
     public function test_registro_con_fortify_asigna_rol_cliente(): void
@@ -278,6 +279,74 @@ class RolesYPagoTest extends TestCase
 
         // Cada producto sembrado tiene su imagen física
         Producto::all()->each(fn ($p) => $this->assertFileExists(public_path($p->imagen)));
+    }
+
+    public function test_seeder_carga_los_13_modelos_nuevos_con_galeria_y_stock_critico(): void
+    {
+        $nuevos = Producto::with(['categoria', 'tallas'])->whereNotNull('galeria_imagenes')
+            ->whereHas('categoria', fn ($c) => $c->whereIn('slug', ['hombre', 'deporte']))->get();
+
+        $this->assertCount(13, $nuevos);
+        $this->assertSame(
+            ['futbol' => 7, 'running' => 2, 'training' => 1, 'urbano' => 3],
+            $nuevos->countBy('subcategoria')->sortKeys()->all()
+        );
+        $this->assertCount(3, $nuevos->where('categoria.slug', 'hombre'));
+
+        foreach ($nuevos as $producto) {
+            $this->assertTrue($producto->destacado);
+            $this->assertStringEndsWith('-1.webp', $producto->imagen);
+            foreach ($producto->galeria_imagenes as $ruta) {
+                $this->assertFileExists(public_path($ruta));
+            }
+            $this->assertTrue($producto->tallas->contains(fn ($t) => $t->stock <= ProductoTalla::STOCK_CRITICO));
+        }
+    }
+
+    public function test_pedidos_de_demostracion_incluyen_a_los_clientes_nuevos(): void
+    {
+        $this->seed(PedidoSeeder::class);
+
+        foreach (['messi@kixa.com', 'musiala@kixa.com'] as $email) {
+            $pedidos = User::where('email', $email)->firstOrFail()->pedidos;
+
+            $this->assertCount(4, $pedidos);
+            $this->assertEqualsCanonicalizing(['Entregado', 'Pagado'], $pedidos->pluck('estado')->unique()->values()->all());
+        }
+
+        $this->assertSame(0, ProductoTalla::where('stock', '<', 0)->count());
+    }
+
+    public function test_seeder_carga_los_modelos_de_mujer_y_ninos_con_sus_tallas(): void
+    {
+        // sku => categoría, precio, destacado, talla mínima, máxima, fotos extra
+        $esperados = [
+            'NIK-DNK-ROSE' => ['mujer', 389, true, 35, 39, 2],
+            'ADI-GZB-PNK' => ['mujer', 379, true, 35, 39, 2],
+            'PUM-PLR-MOD' => ['mujer', 329, true, 35, 39, 2],
+            'NIK-AM90-FUT' => ['mujer', 419, false, 35, 39, 2],
+            'PUM-VEL3-WMN' => ['mujer', 369, false, 35, 39, 2],
+            'LAC-L003-WMN' => ['mujer', 399, false, 35, 39, 1],
+            'ADI-F50-KID' => ['ninos', 199, false, 30, 35, 2],
+            'NIK-MRC16-KID' => ['ninos', 219, false, 30, 35, 1],
+            'PUM-CAR2-JR' => ['ninos', 169, false, 28, 34, 1],
+            'NIK-BRGH-PNK' => ['ninos', 229, false, 29, 35, 2],
+        ];
+
+        foreach ($esperados as $sku => [$slug, $precio, $destacado, $desde, $hasta, $extras]) {
+            $producto = Producto::with(['categoria', 'tallas'])->where('sku', $sku)->firstOrFail();
+            $tallas = $producto->tallas->map(fn ($t) => (int) $t->talla)->sort()->values()->all();
+
+            $this->assertSame($slug, $producto->categoria->slug);
+            $this->assertSame((float) $precio, (float) $producto->precio);
+            $this->assertSame($destacado, $producto->destacado);
+            $this->assertSame(range($desde, $hasta), $tallas);
+            $this->assertTrue($producto->tallas->every(fn ($t) => $t->stock >= 2 && $t->stock <= 10));
+            $this->assertCount($extras, $producto->galeria_imagenes);
+            foreach ([$producto->imagen, ...$producto->galeria_imagenes] as $ruta) {
+                $this->assertFileExists(public_path($ruta));
+            }
+        }
     }
 
     // ---------- Ayudantes ----------

@@ -55,7 +55,7 @@ class ExposicionFinalTest extends TestCase
         $this->assertSame(2, User::role('admin')->count());
     }
 
-    public function test_pedido_seeder_crea_7_pedidos_realistas_de_los_ultimos_15_dias(): void
+    public function test_pedido_seeder_crea_15_pedidos_realistas_de_los_ultimos_30_dias(): void
     {
         $stockAntes = $this->stock('ADI-CMP-00S', 38);
         $stockVansAntes = $this->stock('VAN-KNU-SKL', 40);
@@ -63,26 +63,26 @@ class ExposicionFinalTest extends TestCase
         $this->seed(PedidoSeeder::class);
 
         $pedidos = Pedido::with('items')->get();
-        $this->assertCount(7, $pedidos);
+        $this->assertCount(15, $pedidos);
         $this->assertSame(
-            ['Cancelado' => 1, 'Entregado' => 3, 'Enviado' => 1, 'Pagado' => 1, 'Pendiente' => 1],
+            ['Cancelado' => 1, 'Entregado' => 9, 'Enviado' => 1, 'Pagado' => 3, 'Pendiente' => 1],
             $pedidos->countBy('estado')->sortKeys()->all()
         );
 
         // Entregados con ambos métodos de pago
         $entregados = $pedidos->where('estado', 'Entregado');
-        $this->assertEqualsCanonicalizing(['Tarjeta', 'Contraentrega', 'Tarjeta'], $entregados->pluck('metodo_pago')->all());
+        $this->assertEqualsCanonicalizing(['Tarjeta', 'Contraentrega'], $entregados->pluck('metodo_pago')->unique()->values()->all());
         $this->assertSame('Contraentrega', $pedidos->firstWhere('estado', 'Pendiente')->metodo_pago);
-        $this->assertSame('Tarjeta', $pedidos->firstWhere('estado', 'Pagado')->metodo_pago);
+        $this->assertSame(['Tarjeta'], $pedidos->where('estado', 'Pagado')->pluck('metodo_pago')->unique()->values()->all());
 
         // Un entregado con varias marcas
         $this->assertTrue($entregados->contains(fn (Pedido $p) => $p->items->load('producto')->pluck('producto.marca')->unique()->count() >= 3));
 
         // Códigos únicos, fechas y tarjeta
-        $this->assertSame(7, $pedidos->pluck('codigo_orden')->unique()->count());
+        $this->assertSame(15, $pedidos->pluck('codigo_orden')->unique()->count());
         foreach ($pedidos as $pedido) {
             $this->assertMatchesRegularExpression('/^PED-[A-Z0-9]{6}$/', $pedido->codigo_orden);
-            $this->assertTrue($pedido->created_at->gte(now()->subDays(15)->startOfDay()));
+            $this->assertTrue($pedido->created_at->gte(now()->subDays(30)->startOfDay()));
             $pedido->metodo_pago === 'Tarjeta'
                 ? $this->assertMatchesRegularExpression('/^\d{4}$/', $pedido->tarjeta_ultimos4)
                 : $this->assertNull($pedido->tarjeta_ultimos4);
@@ -106,7 +106,7 @@ class ExposicionFinalTest extends TestCase
 
         // Idempotente
         $this->seed(PedidoSeeder::class);
-        $this->assertSame(7, Pedido::count());
+        $this->assertSame(15, Pedido::count());
         $this->assertSame($stockAntes - 2, $this->stock('ADI-CMP-00S', 38));
     }
 
@@ -273,8 +273,8 @@ class ExposicionFinalTest extends TestCase
         $top = $respuesta->viewData('masVendidos');
 
         $this->assertCount(5, $top);
-        $this->assertSame([2, 2], $top->take(2)->pluck('pares_vendidos')->map(fn ($p) => (int) $p)->all());
-        $this->assertEqualsCanonicalizing(['ADI-CMP-00S', 'JOR-RET4-BLK'], $top->take(2)->pluck('sku')->all());
+        $this->assertSame([3, 2, 2, 2, 2], $top->pluck('pares_vendidos')->map(fn ($p) => (int) $p)->all());
+        $this->assertSame(['ADI-F50-MSI', 'ADI-CMP-00S', 'JOR-RET4-BLK', 'NIK-TMP10-ELT', 'PUM-ULT5-ULT'], $top->pluck('sku')->all());
         $this->assertNotContains('VAN-KNU-SKL', $top->pluck('sku')->all());
 
         // Las variables previas siguen disponibles
@@ -283,7 +283,7 @@ class ExposicionFinalTest extends TestCase
         // Cancelar un pedido lo saca del ranking
         $this->actingAs($this->admin)->patch(route('admin.pedidos.estado', Pedido::where('codigo_orden', 'PED-Y9FD4K')->first()), ['estado' => 'Cancelado']);
         $top = $this->actingAs($this->admin)->get(route('admin.home'))->viewData('masVendidos');
-        $this->assertSame(1, (int) $top->firstWhere('sku', 'JOR-RET4-BLK')?->pares_vendidos);
+        $this->assertNotContains('JOR-RET4-BLK', $top->pluck('sku')->all());
     }
 
     public function test_categoria_limita_el_slug_a_60_caracteres(): void

@@ -44,12 +44,16 @@
                     <td class="kx-td kx-muted">{{ $proveedor->telefono ?: '—' }}</td>
                     <td class="kx-td max-w-xs truncate kx-muted">{{ $proveedor->correo ?: '—' }}</td>
                     <td class="kx-td">
-                        <div class="flex max-w-[220px] flex-wrap gap-1">
-                            @forelse ($proveedor->marcas as $marca)
+                        {{-- Máximo 3 marcas y el resto resumido --}}
+                        <div class="flex items-center gap-1 whitespace-nowrap">
+                            @forelse ($proveedor->marcas->take(3) as $marca)
                                 <span class="rounded-md border border-zinc-800 bg-zinc-900 px-1.5 py-0.5 text-[11px] font-medium text-zinc-300">{{ $marca->nombre }}</span>
                             @empty
                                 <span class="kx-muted">—</span>
                             @endforelse
+                            @if ($proveedor->marcas->count() > 3)
+                                <span class="cursor-help rounded-md border border-indigo-500/30 bg-indigo-500/10 px-1.5 py-0.5 text-[11px] font-semibold text-indigo-300" title="{{ $proveedor->marcas->slice(3)->pluck('nombre')->join(', ') }}">+{{ $proveedor->marcas->count() - 3 }} más</span>
+                            @endif
                         </div>
                     </td>
                     <td class="kx-td"><span class="kx-badge-neutro">{{ $proveedor->productos_count }}</span></td>

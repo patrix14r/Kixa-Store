@@ -155,8 +155,7 @@
                             <div class="flex flex-col items-end gap-2 max-escritorio:items-start">
                                 <strong class="text-[18px] font-semibold whitespace-nowrap">S/ {{ number_format($pedido->total, 2) }}</strong>
                                 <div class="flex items-center gap-1.5 [&>a]:inline-flex [&>a]:items-center [&>a]:gap-1.5 [&>a]:rounded-md [&>a]:border [&>a]:border-[#cacacb] [&>a]:px-3 [&>a]:py-1.5 [&>a]:text-[12px] [&>a]:font-bold [&>a]:tracking-[0.04em] [&>a]:text-tinta [&>a]:transition-colors [&>a]:duration-200 [&>a:hover]:border-tinta [&>a:hover]:bg-perla">
-                                    <a href="{{ route('pedidos.boleta', $pedido) }}" target="_blank" rel="noopener"><i class="fa-regular fa-eye"></i> Ver boleta</a>
-                                    <a href="{{ route('pedidos.boleta', ['pedido' => $pedido, 'descargar' => 1]) }}" title="Descargar boleta {{ $pedido->codigo_orden }} en PDF"><i class="fa-solid fa-download"></i> Descargar</a>
+                                    <a href="{{ route('pedidos.boleta', $pedido) }}" target="_blank" rel="noopener" title="Ver, descargar o imprimir la boleta {{ $pedido->codigo_orden }}"><i class="fa-solid fa-file-pdf"></i> Ver boleta</a>
                                 </div>
                             </div>
                         </div>

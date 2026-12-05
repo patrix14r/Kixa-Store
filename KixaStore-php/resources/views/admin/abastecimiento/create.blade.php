@@ -29,7 +29,7 @@
 
     <div class="mt-8 flex flex-wrap items-center justify-between gap-3">
         <div>
-            <h2 class="text-lg font-bold">Tallas del lote</h2>
+            <h2 class="text-lg font-bold">Detalle del pedido mayorista</h2>
             <p class="text-xs kx-muted">Compra mayorista: mínimo {{ $minimoPares }} pares por talla. Ganancia estimada = (precio de venta actual − costo unitario) × cantidad.</p>
         </div>
         <div class="flex flex-wrap items-center gap-3">

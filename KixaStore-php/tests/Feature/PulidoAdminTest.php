@@ -142,7 +142,7 @@ class PulidoAdminTest extends TestCase
             ->assertSee("{$producto->nombre} + 1 modelo más")
             ->assertSee($otro->nombre)
             ->assertSee('>Recibir</button>', false)
-            ->assertSee('title="Cancelar lote"', false);
+            ->assertSee('data-tip="Cancelar lote"', false);
     }
 
     public function test_catalogo_del_lote_marca_productos_con_stock_critico(): void

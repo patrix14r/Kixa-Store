@@ -486,7 +486,7 @@ class AuthAndCatalogTest extends TestCase
     {
         $this->get(route('login', ['redirect' => 'checkout']))->assertOk()
             ->assertSee('images/ui/backgrounds/neylogin.webp', false)
-            ->assertSee('lg:object-left', false)
+            ->assertSee('lg:object-[left_top]', false)
             ->assertSee('max-w-5xl', false)
             ->assertSee('lg:justify-end', false)
             ->assertSee('bg-zinc-950/70 backdrop-blur-md border border-white/15', false)
@@ -572,6 +572,32 @@ class AuthAndCatalogTest extends TestCase
         $hombre = $this->get(route('catalogo', 'hombre'))->assertOk()
             ->assertSeeInOrder(['banners/hombre/hombrebaner.webp', 'banners/hombre/bnaer-honbre.webp'], false);
         $this->assertSame(2, substr_count($hombre->getContent(), 'data-banner-slide'));
+    }
+
+    // El banner rota aun con movimiento reducido
+    public function test_banner_rota_sin_bloqueo_por_movimiento_reducido(): void
+    {
+        $this->get(route('catalogo', 'deporte'))->assertOk()
+            ->assertSee('transition-opacity duration-1000', false)
+            ->assertDontSee('motion-reduce:transition-none', false)
+            ->assertSee('js/catalogo-banner.js?v=3', false);
+
+        $script = file_get_contents(public_path('js/catalogo-banner.js'));
+        $this->assertStringNotContainsString('prefers-reduced-motion', $script);
+        $this->assertStringContainsString('setInterval', $script);
+    }
+
+    // Fondo del login cubre todo el ancho
+    public function test_fondo_login_cubre_todo_sin_franja_negra(): void
+    {
+        $this->get(route('login'))->assertOk()
+            ->assertSee('images/ui/backgrounds/neylogin.webp', false)
+            ->assertSee('w-full object-cover', false)
+            ->assertSee('lg:object-[left_top]', false)
+            ->assertDontSee('object-contain lg:object-left', false)
+            ->assertDontSee('lg:object-contain', false);
+
+        $this->assertFileDoesNotExist(public_path('images/ui/backgrounds/neylogin.jpeg'));
     }
 
     public function test_recuerdame_mantiene_la_sesion_con_cookie_remember(): void

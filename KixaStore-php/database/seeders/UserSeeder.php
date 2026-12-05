@@ -32,6 +32,8 @@ class UserSeeder extends Seeder
             ['name' => 'Junior Ramos Torres',  'email' => 'junior@kixa.com',  'dni' => '72514398', 'telefono' => '956478123', 'direccion' => 'Ate, Calle Las Begonias 456, Urb. Salamanca'],
             ['name' => 'Víctor Salazar Huamán', 'email' => 'victor@kixa.com',  'dni' => '70321587', 'telefono' => '912874563', 'direccion' => 'La Molina, Av. Javier Prado Este 5120, dpto. 302'],
             ['name' => 'María Quispe Flores',  'email' => 'maria@kixa.com',   'dni' => '46982731', 'telefono' => '934561287', 'direccion' => 'San Juan de Lurigancho, Jr. Los Jazmines 789, Mz. B Lt. 4'],
+            ['name' => 'Lionel Messi',         'email' => 'messi@kixa.com',   'dni' => '41028710', 'telefono' => '910101010', 'direccion' => 'Miraflores, Av. José Larco 1010, dpto. 10'],
+            ['name' => 'Jamal Musiala',        'email' => 'musiala@kixa.com', 'dni' => '74201042', 'telefono' => '942424242', 'direccion' => 'San Borja, Av. San Luis 2042, dpto. 402'],
         ];
 
         foreach ($clientes as $datos) {

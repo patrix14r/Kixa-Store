@@ -8,7 +8,7 @@
     <section id="banner-catalogo" class="relative h-[520px] w-full overflow-hidden bg-noche max-md:h-[430px]" aria-label="Colección {{ $titulo }}">
         @foreach ($bannerActual['slides'] as $idx => $slide)
             <div data-banner-slide @class([
-                'absolute inset-0 transition-opacity duration-1000 ease-in-out motion-reduce:transition-none',
+                'absolute inset-0 transition-opacity duration-1000 ease-in-out',
                 'opacity-100' => $idx === 0,
                 'opacity-0' => $idx !== 0,
             ]) @if ($idx !== 0) aria-hidden="true" inert @endif>
@@ -126,5 +126,5 @@
 
 @push('scripts')
     <script src="{{ asset('js/catalogo-filtros.js') }}"></script>
-    <script src="{{ asset('js/catalogo-banner.js') }}"></script>
+    <script src="{{ asset('js/catalogo-banner.js') }}?v=3"></script>
 @endpush

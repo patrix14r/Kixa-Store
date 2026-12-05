@@ -70,15 +70,16 @@ class AbastecimientoGuiaTest extends TestCase
         $this->assertSame($producto->sku, $respuesta->viewData('productos')->first()->sku);
     }
 
-    public function test_index_muestra_botones_ver_guia_y_descargar(): void
+    public function test_index_muestra_solo_el_boton_ver_guia(): void
     {
         $orden = $this->crearLote();
 
         $this->actingAs($this->admin)->get(route('admin.abastecimiento.index'))
             ->assertOk()
             ->assertSee('Ver guía')
-            ->assertSee('Descargar')
-            ->assertSee(route('admin.abastecimiento.guia', $orden), false);
+            ->assertSee('href="'.route('admin.abastecimiento.guia', $orden).'" target="_blank"', false)
+            ->assertDontSee(route('admin.abastecimiento.guia', ['orden' => $orden, 'descargar' => 1]), false)
+            ->assertSee('data-tip="Cancelar lote"', false);
     }
 
     public function test_admin_ve_la_guia_pdf_en_vista_previa(): void

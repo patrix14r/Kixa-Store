@@ -8,12 +8,16 @@
     if (!banner) return;
 
     const slides = [...banner.querySelectorAll("[data-banner-slide]")];
-    const reducir = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    if (slides.length < 2 || reducir) return;
+    if (slides.length < 2) return;
 
     const INTERVALO = 5000;
     let actual = 0;
     let temporizador = null;
+
+    // Precarga las imágenes para un fade sin huecos
+    const precargar = () => banner.querySelectorAll('img[loading="lazy"]').forEach((img) => (img.loading = "eager"));
+    if (document.readyState === "complete") precargar();
+    else window.addEventListener("load", precargar, { once: true });
 
     // Muestra un slide y oculta los demás
     const mostrar = (indice) => {
