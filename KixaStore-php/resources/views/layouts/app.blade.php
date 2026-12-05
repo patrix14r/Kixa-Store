@@ -47,7 +47,7 @@
           <a href="{{ route('login') }}">Iniciar sesión</a>
         @endguest
         @auth
-          <a href="{{ route('perfil') }}">Mi cuenta</a>
+          <a href="{{ route('perfil') }}">{{ auth()->user()->nombre_corto }}</a>
         @endauth
       </nav>
     </div>

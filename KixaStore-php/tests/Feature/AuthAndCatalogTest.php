@@ -621,9 +621,31 @@ class AuthAndCatalogTest extends TestCase
             ->assertDontSee('barra-anuncios', false);
 
         $cliente = User::where('email', 'cliente@kixa.com')->firstOrFail();
+        $cliente->update(['name' => '  Junior   Ramos Torres ']);
         $this->actingAs($cliente)->get('/')->assertOk()
-            ->assertSee('Mi cuenta</a>', false)
+            ->assertSee('Junior Ramos</a>', false)
+            ->assertDontSee('Mi cuenta</a>', false)
             ->assertSee(route('perfil'), false);
+    }
+
+    // Nombre corto toma dos primeras palabras
+    public function test_nombre_corto_devuelve_dos_primeras_palabras(): void
+    {
+        $this->assertSame('Junior Ramos', (new User(['name' => '  Junior   Ramos Torres ']))->nombre_corto);
+        $this->assertSame('María', (new User(['name' => 'María']))->nombre_corto);
+    }
+
+    // Recomendados muestran el producto más reciente
+    public function test_tambien_te_puede_interesar_muestra_productos_recientes(): void
+    {
+        $producto = Producto::activos()->orderBy('id')->firstOrFail();
+        $nuevo = $producto->replicate();
+        $nuevo->sku = 'KX-NUEVO-TEST';
+        $nuevo->nombre = 'Zapatilla Recien Creada';
+        $nuevo->save();
+
+        $this->get(route('producto.detalle', $producto->sku))->assertOk()
+            ->assertViewHas('recomendados', fn ($r) => $r->first()->is($nuevo));
     }
 
     // Vidrio solo en catálogo, Home sólido

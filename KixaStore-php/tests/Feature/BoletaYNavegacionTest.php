@@ -141,15 +141,15 @@ class BoletaYNavegacionTest extends TestCase
             ->assertOk()->assertDontSee('Panel Admin')->assertSee('Cliente Kixa');
     }
 
-    public function test_nombre_corto_toma_primer_nombre_y_primer_apellido(): void
+    public function test_nombre_corto_toma_las_dos_primeras_palabras(): void
     {
-        $this->assertSame('Ana López', User::factory()->make(['name' => 'Ana María López García'])->nombre_corto);
+        $this->assertSame('Ana María', User::factory()->make(['name' => 'Ana María López García'])->nombre_corto);
         $this->assertSame('Juan Pérez', User::factory()->make(['name' => '  Juan   Pérez García '])->nombre_corto);
         $this->assertSame('Rosa', User::factory()->make(['name' => 'Rosa'])->nombre_corto);
 
         $cliente = User::factory()->create(['name' => 'Lucía Fernanda Quispe Mamani']);
         $this->actingAs($cliente)->get(route('home'))
-            ->assertSee('<i class="fa-regular fa-user"></i> Lucía Quispe</span>', false);
+            ->assertSee('<i class="fa-regular fa-user"></i> Lucía Fernanda</span>', false);
     }
 
     public function test_menu_lateral_del_admin_dice_principal(): void

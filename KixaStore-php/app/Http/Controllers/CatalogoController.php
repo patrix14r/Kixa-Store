@@ -202,6 +202,7 @@ class CatalogoController extends Controller
         $recomendados = Producto::activos()
             ->where('id', '!=', $producto->id)
             ->where('categoria_id', $producto->categoria_id)
+            ->latest('id')
             ->take(4)
             ->get();
 
@@ -210,6 +211,7 @@ class CatalogoController extends Controller
             $adicionales = Producto::activos()
                 ->where('id', '!=', $producto->id)
                 ->whereNotIn('id', $recomendados->pluck('id'))
+                ->latest('id')
                 ->take($faltantes)
                 ->get();
             $recomendados = $recomendados->merge($adicionales);

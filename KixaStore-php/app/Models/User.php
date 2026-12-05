@@ -47,13 +47,13 @@ class User extends Authenticatable
         return 'email';
     }
 
-    // Primer nombre y primer apellido
+    // Devuelve las dos primeras palabras del nombre
     protected function nombreCorto(): Attribute
     {
         return Attribute::get(function () {
             $partes = preg_split('/\s+/', trim((string) $this->name), -1, PREG_SPLIT_NO_EMPTY);
 
-            return trim(($partes[0] ?? '') . ' ' . ($partes[count($partes) >= 4 ? 2 : 1] ?? ''));
+            return implode(' ', array_slice($partes, 0, 2));
         });
     }
 
